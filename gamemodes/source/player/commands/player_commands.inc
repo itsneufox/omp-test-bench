@@ -31,7 +31,12 @@ CMD:help(playerid, params[])
         /changepassword  - change your password\n\n" EMBED_YELLOW "Vehicles\n" EMBED_WHITE "\
         /v [model]  - spawn a vehicle (400-611)\n\
         /myvehicles  - list your vehicles\n\
-        /dv  - remove all your vehicles",
+        /dv  - remove all your vehicles\n\n" EMBED_YELLOW "Playground\n" EMBED_WHITE "\
+        /npchelp  - make an NPC and test every NPC native on it\n\
+        /worldhelp  - test vehicles, objects and actors, /cleanup\n\
+        /table [0-7] (or /table0 ... /table7), /shell  - play the shell game (bets your money)\n\
+        /left /centre /right  - pick a shell, /shellstop  - stop\n\
+        /shellstatus  - your game, /togglelog  - show or hide the shell log",
         "Close"
     );
 

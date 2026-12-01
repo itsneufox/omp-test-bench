@@ -47,16 +47,21 @@ def main():
     with tempfile.TemporaryDirectory(prefix="basescript-fuzz-") as directory:
         work = Path(directory)
         (work / "gamemodes").mkdir()
+        (work / "filterscripts").mkdir()
         (work / "scriptfiles").mkdir()
         (work / "components").mkdir()
+        (work / "npcmodes").symlink_to(ROOT / "npcmodes")
         # No network listener is needed: tests drive simulated players inside the VM.
-        for component in (ROOT / "components").glob("*.so"):
+        for component in (ROOT / "components" / "LINUX").rglob("*.so"):
             if component.name != "LegacyNetwork.so":
                 (work / "components" / component.name).symlink_to(component)
         for name in ("plugins", "log-core.so"):
             (work / name).symlink_to(ROOT / name)
         config = json.loads((ROOT / "config.json").read_text())
         config["pawn"]["main_scripts"] = ["fuzz"]
+        # Filterscripts only run in the smoke test; the fuzz run stays deterministic.
+        side_scripts = config["pawn"].get("side_scripts", [])
+        config["pawn"]["side_scripts"] = side_scripts if args.smoke else []
         config["artwork"]["enable"] = False
         config["rcon"]["enable"] = False
         config["announce"] = False
@@ -66,8 +71,12 @@ def main():
         (work / "config.json").write_text(json.dumps(config))
         # Generated include that pulls in every module's tests.inc (see CONTRIBUTING.md).
         tests = module_tests()
+        # Pawn only includes one file called tests.inc, so the files are copied
+        # into one include. #file and #line keep compiler errors pointing at
+        # the real file and line.
         (work / "module_tests.inc").write_text("".join(
-            "#include <pp_hooks>\n#include \"%s\"\n" % path.as_posix() for path in tests))
+            '#include <pp_hooks>\n#line 0\n#file "%s"\n%s\n' % (path.as_posix(), path.read_text())
+            for path in tests))
         if not args.smoke:
             print(f"[TEST] module test files: {len(tests)}")
             for path in tests:
@@ -86,6 +95,19 @@ def main():
         print(compile_result.stdout, end="")
         if compile_result.returncode:
             return compile_result.returncode
+        # Every filterscript must compile cleanly too, whether or not it's loaded.
+        for script in sorted((ROOT / "filterscripts").glob("*.pwn")):
+            result = subprocess.run(
+                emulator + [str(ROOT / "qawno/pawncc"), str(script),
+                            "-i" + str(ROOT / "qawno/include"),
+                            "-o" + str(work / "filterscripts" / (script.stem + ".amx")),
+                            "-;+", "-(+", "-d3", "-Z+", "-E"],
+                cwd=ROOT, env=compiler_env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            if result.returncode:
+                print(result.stdout, end="")
+                print(f"FAIL: {script.relative_to(ROOT).as_posix()} does not compile")
+                return result.returncode
+            print(f"[BUILD] {script.relative_to(ROOT).as_posix()}: OK")
         process = subprocess.Popen(emulator + [str(ROOT / "omp-server")], cwd=work,
                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                    stderr=subprocess.STDOUT, text=True)
@@ -134,6 +156,9 @@ def main():
                 "configured password restored on gamemode exit": 'Setting server password to: "smoke-password"' in output,
                 "gamemode restart completed": output.count(loaded) >= 2,
                 "production entry point ran": loaded in output,
+                "shell game tables created": re.search(r"\[SHELLGAME\] (\d+) of \1 tables created", output) is not None,
+                "train NPCs joined (filterscripts/npc_trains)": output.count("[npc:join] TrainDriver") >= 5
+                    if "filterscripts/npc_trains" in side_scripts else True,
                 "no runtime errors": not re.search(r"Run time error|AMX error|Failed to load|\[Error\]", output),
             }
             for description, passed in checks.items():

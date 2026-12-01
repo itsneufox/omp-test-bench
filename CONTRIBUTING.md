@@ -1,43 +1,35 @@
-# Contributing to neufox's OMP Test Bench
+# Contributing
 
-This server is built by the community. Anyone can add a feature by opening a
-pull request. A robot (GitHub Actions CI) checks every pull request, and nothing
-gets merged until all its checks pass and a maintainer approves it.
+Fork, branch, PR against `main`. `All checks passed` must be green and a maintainer must approve. Paths in [CODEOWNERS](.github/CODEOWNERS) (binaries, dependencies, `tests/`, `.github/`) need maintainer review; open an issue before touching them.
 
-New to Pawn? Read [README.md](README.md) first. Sections 3 to 5 explain how
-modules work.
+## Adding a module
 
-## The short version
+1. Copy `gamemodes/source/_template/` to `source/server/<name>/` or `source/player/<name>/`.
+2. Fix the `#include "source/_template/api"` path in its `main.inc`.
+3. Add `#include "source/<area>/<name>/main"` to `entry.inc`. Order matters: you can only call modules included above you, and hooks run in include order.
+4. Write `tests.inc` and `README.md` (API + commands).
 
-1. **Fork** the repo and create a branch (`git checkout -b add-coins`).
-2. **Copy** `gamemodes/source/_template/` into `source/server/<name>/` or
-   `source/player/<name>/` and follow its README.
-3. **Add** one `#include "source/.../<name>/main"` line to `source/entry.inc`.
-4. **Write tests** in your module's `tests.inc` (the template already has one).
-5. **Run the checks** locally (see below), then open a pull request.
+| File | Contents |
+|------|----------|
+| `main.inc` | hooks and commands |
+| `api.inc` | `Module_Function` API; data is `static` |
+| `enum.inc` | enums, if any |
+| `tests.inc` | `hook OnTestBench` (required) |
+| `README.md` | API, commands, levels (required) |
 
-## What CI checks
+## Conventions
 
-| Check | What it means | Run it yourself |
-|-------|---------------|-----------------|
-| Lint | Every module is in `entry.inc`, has a `README.md` and a `tests.inc`; no CRLF line endings, no silenced warnings, no `mysql.ini` or `.amx` files committed | `python3 tests/lint.py` |
-| Runtime tests | Compiles everything with **warnings treated as errors**, boots open.mp and runs the core scenarios plus every module's `tests.inc`, with 3 different random seeds | `python3 tests/run.py` |
-| Production boot | Boots the real gamemode, restarts it (`gmx`) and checks that nothing crashes | `python3 tests/run.py --smoke` |
-| SQL | Runs the account SQL against a real, temporary MariaDB | `python3 tests/sql.py` |
-| Windows compile | Compiles with the Windows compiler too | `build.bat` |
+- **Hooks:** `hook OnX(...)` from pp_hooks, `#include <pp_hooks>` before the first one. Return `0` (non-zero stops the chain). One hook per callback per file. Extra hookable callbacks: `OnPlayerLogin(playerid, bool:is_new_account)`, `OnServerReady()`.
+- **State:** never touch another module's data. Use its getters/setters (`Player_GetMoney`, not `GetPlayerMoney`).
+- **Commands:** Pawn.CMD `CMD:name(playerid, params[])`, `flags:name(level)` for admin levels, `alias:name("other")`. The login gate in `player/commands/gate.inc` applies to all commands.
+- **Async (PawnPlus):** code that waits (`Database_Query`, `task_await`, async dialogs) must run in a `public` started with `pawn_call_public`. After any wait, re-check the player (`Player_IsLoggedIn` + same account ID). Always `cache_delete` query results.
+- **SQL:** `mysql_format` with `%e` for every string. Never `%s` with user input.
+- **Warnings are errors.** `#pragma warning` is rejected by lint.
+- LF line endings, UTF-8. Don't commit `mysql.ini`, `.amx`, or logs.
 
-The tests need Linux (or WSL) with 32-bit libraries. On Debian/Ubuntu:
-`sudo dpkg --add-architecture i386 && sudo apt install libc6:i386 libstdc++6:i386 libatomic1:i386`.
-If your machine can't run 32-bit programs, install `qemu-user` and add `--qemu`.
+## Tests (`tests.inc`)
 
-If a runtime test fails in CI, the log shows the seed. Run that exact case with
-`python3 tests/run.py --seed <seed>`. The full server output is attached to the
-failed run under **Artifacts**.
-
-## Writing tests (`tests.inc`)
-
-Every new module needs a `tests.inc` next to its `main.inc`. CI finds it on its
-own. It hooks `OnTestBench`, which runs after the server has started:
+Discovered from `entry.inc`, compiled into the test gamemode, run after the core scenarios:
 
 ```pawn
 #include <pp_hooks>
@@ -45,49 +37,38 @@ hook OnTestBench()
 {
     Coins_Set(0, 10);
     Coins_Give(0, 5);
-    Test_Check(Coins_Get(0) == 15, "coins: giving adds to the balance");
+    Test_Check(Coins_Get(0) == 15, "coins: give adds");
+    Coins_Set(0, 0);
 
-    Coins_Set(0, 0); // put things back the way you found them
-    return 0;        // always 0, so the next module's tests run too
+    Test_CheckCommand("coins", ADMIN_LEVEL_NONE);      // required for every command
+    Test_CheckCommand("givecoins", ADMIN_LEVEL_ADMIN);
+    Test_FuzzCommand("givecoins");                     // random input; runtime errors fail CI
+    return 0;
 }
 ```
 
-What you can use:
+**Every command needs a `Test_CheckCommand`.** CI enumerates all registered commands and fails on any that isn't checked.
 
-| Name | What it does |
-|------|--------------|
-| `Test_Check(bool:condition, const description[])` | Counts a check; fails the run if `condition` is false. Start descriptions with your module name. |
-| `Test_ResetPlayer(playerid)` | Puts a fake player back to connected, logged in, admin level 0. |
-| `Test_Next()` | A random number from the run's seed. Use it to try lots of inputs; the seed makes failures repeatable. |
-| `pc_cmd_<name>(playerid, "params")` | Runs one of your commands directly as that player. |
-| `Test_Rcon[playerid] = true` | Makes the fake player an RCON admin. |
+| Helper | |
+|--------|--|
+| `Test_Check(bool:cond, const desc[])` | assertion; prefix `desc` with the module name |
+| `Test_ResetPlayer(playerid)` | connected, logged in, level 0, fresh session |
+| `Test_Next()` | seeded PRNG for generated inputs |
+| `Test_CheckCommand(const name[], level)` | command exists, declares `level`, refused below it and before login |
+| `Test_Command(const name[], const params[] = "", playerid = 0)` | run `/name params` directly |
+| `Test_FuzzCommand(const name[], count = 50, playerid = 0)` | run `/name` with `count` random inputs |
+| `Test_BeginAsync()` / `Test_EndAsync()` | bracket tests that wait (timers, `wait_ms`); 20 s limit |
+| `Test_Rcon[playerid]` | toggle RCON admin |
+| `TestDb_LastQuery` | last query your code sent |
 
-Things to know:
+Environment: real open.mp runtime, plugins, timers, PawnPlus, bcrypt, and real vehicles, objects, actors and NPCs (`server/npcs/tests.inc`). Players are simulated: player 0 is connected and logged in; natives that act on a client (`SetPlayerPos`, textdraws, dialogs) are no-ops for them and `GetPlayerPos` returns the LS airport. MySQL transport is simulated (queries succeed, one row). No network listener. Async tests: start the work with `pawn_call_public` between `Test_BeginAsync()`/`Test_EndAsync()` and use players 1+ while waiting (other modules use player 0). Restore any global state you change. Test failure paths (invalid IDs, bad input, not logged in, wrong level), not only the happy path. Break your code once to make sure the test catches it.
 
-- **Player 0** is a simulated player that is connected and logged in. No real
-  game client is involved.
-- **MySQL is simulated.** Queries succeed and return one row, so your code runs
-  through its success path. The real SQL is checked by `tests/sql.py`.
-- Test what can go wrong as well as what should work: bad input, negative
-  numbers, out-of-range IDs, players who aren't logged in.
-- A test that can never fail isn't a test. Before you push, break your code on
-  purpose once and check that your test catches it.
+Not covered by CI: anything that needs a real client (textdraw layout, visuals, sync). Say what you checked in game in the PR.
 
-## Rules for pull requests
+## Local checks
 
-- **One feature per pull request.** Small pull requests get reviewed faster.
-- **Keep the style:** one folder per module, `Module_Function` names, `static`
-  data, and getters/setters for other modules (README section 4).
-- **Fix warnings, don't hide them.** `#pragma warning` is rejected by lint.
-- **Don't edit the core files without asking first.** `dependencies/`, the
-  server binaries, `components/`, `plugins/`, `qawno/`, `tests/` and `.github/`
-  need a maintainer's review (see `.github/CODEOWNERS`). Open an issue first.
-- **Never commit `mysql.ini`.** It has your database password. `mysql.ini.example` is the safe template.
-- Write the README for your module the way the existing ones are written: for
-  beginners.
+```sh
+python3 tests/lint.py && python3 tests/run.py && python3 tests/run.py --smoke && python3 tests/sql.py
+```
 
-## Reviews
-
-A maintainer reads every pull request before merging. Passing CI is required
-but it isn't the only thing that matters: the code also has to be readable,
-fit the server and be fun. Expect questions; it's not personal.
+CI failures print the seed: `python3 tests/run.py --seed <N>` reproduces it. Server output is uploaded as a run artifact.

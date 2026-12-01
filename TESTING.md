@@ -55,8 +55,51 @@ crashdetect, sscanf, Pawn.CMD and bcrypt. The suite exercises:
   and account-save query buffer boundaries.
 
 After the core scenarios, the suite runs every module's `tests.inc` (listed in
-`entry.inc` order). `run.py` generates the include list; each file hooks
-`OnTestBench` and reports through `Test_Check`. See CONTRIBUTING.md.
+`entry.inc` order). Pawn only includes one file called `tests.inc`, so `run.py`
+copies them all into one generated include, with `#file`/`#line` so compiler
+errors still name the real file. Each file hooks `OnTestBench` and reports
+through `Test_Check`. See CONTRIBUTING.md.
+
+The suite then lists every registered command (`PC_GetCommandArray`) and fails
+if one wasn't checked by a `Test_CheckCommand` (level, refused below it,
+refused before login, RCON bypass).
+
+### Playground modules
+
+NPCs are real in the test server (only players are simulated), so:
+
+- `server/npcs/tests.inc` makes real NPCs for simulated players 1 and 2 and
+  checks creating, replacing, claiming (ownership and moderator rules), patrol
+  paths, recordings (only names under `npcmodes/recordings/`), vehicles,
+  cleanup on `/cleanup` and on disconnect, a full server, and every NPC
+  command's documented invalid-ID behaviour. Then every NPC command (about 160)
+  runs with random input on a real NPC.
+- `server/autotest/tests.inc` runs the real `/runautotest` (17 checks over
+  seven stages) and fails if any check fails.
+- `server/world/tests.inc` checks the test vehicles (including the train and
+  its carriages being cleaned up), the object and the actor.
+- `server/shellgame/tests.inc` checks the tables and every money rule: bets,
+  winnings, refunds, overflow, random balances, and a payout after the player
+  left going straight to the database.
+- `player/spawns/tests.inc` checks class selection: the class list against
+  `GetAvailableClasses`/`GetPlayerClass`, every class ID and out-of-range ones,
+  spawning only after login, the chosen skin being saved, and death respawns.
+
+The production smoke test also compiles every filterscript with warnings as
+errors, loads `filterscripts/npc_trains` and checks that its five NPCs join.
+
+### Native behaviour that differs from the open.mp docs
+
+Found by these tests on open.mp 1.6.7.3218; the tests check the real behaviour
+and print a note:
+
+- `NPC_Create` returns `INVALID_PLAYER_ID` (65535) when the server is full; its
+  docs page says `INVALID_NPC_ID` (-1).
+- `NPC_GetKeys` returns up/down and left/right as unsigned 16-bit numbers
+  (`-128` comes back as `65408`); the docs page doesn't say, and
+  `GetPlayerKeys` gives them signed.
+- `NPC_Destroy` takes effect a tick later (`NPC_IsValid` is still true right
+  after it returns true); the docs page doesn't say.
 
 `tests/transport.inc` simulates player connections, dialogs, SQL submission,
 formatting and result caches. It injects failures into the real account and query
@@ -73,16 +116,27 @@ overflow" warnings; the parser bounds its output. Injected SQL errors are also
 expected. Assertion failures, runtime errors, compiler warnings and timeouts
 fail the suite.
 
-## Recorded verification (2026-11-17)
+## Recorded verification (2026-12-01)
 
-- Runtime seed 723104, 10,000 iterations: 61,864 checks passed.
-- Runtime seed 42, 10,000 iterations: 61,666 checks passed.
+- Runtime seed 723104, 10,000 iterations: 64,347 checks passed (core scenarios,
+  six module test files, the autotest's 17 checks, every command's permissions).
+- Runtime seed 42, 10,000 iterations: 64,149 checks passed; 20 more seeds at 500
+  iterations also passed.
+- Production startup/restart smoke test: all nine checks passed, including the
+  eight shell game tables and the five train NPCs.
 - MariaDB seed 723104: 1,000 account round trips and 1,009 database assertions passed.
-- Production startup/restart smoke test: all seven checks passed, including two
-  complete script loads and password restoration during the restart.
-- Production Pawn compilation passed with warnings treated as errors.
+- Gamemode and filterscript compilation passed with warnings treated as errors.
 
 ## Remaining live verification
+
+Class selection, the shell game and the playground need a real client for
+anything the player sees: the class selection camera and skin preview, the
+login dialog over class selection, pressing Spawn after login, F4 back to class
+selection, the shell game round itself (walking up to a table, the animations,
+picking a shell, payouts on screen), the NPC debug panel and shell log
+textdraws, NPCs entering vehicles on foot, `/npcmove` and patrols, and the
+trains on their routes.
+
 
 This workspace blocks all socket binding, including localhost and Unix sockets.
 Consequently a live MySQL plugin connection and real game clients could not be

@@ -20,6 +20,16 @@ LD_LIBRARY_PATH="$PWD/qawno" ./qawno/pawncc "$PWD/gamemodes/basescript.pwn" \
     -o"$PWD/$stage/gamemodes/basescript.amx" \
     '-;+' '-(+' '-d3' '-Z+' -E
 
+# And every filterscript (config.json loads them by name).
+mkdir -p "$stage/filterscripts"
+for script in filterscripts/*.pwn; do
+    [ -e "$script" ] || continue
+    LD_LIBRARY_PATH="$PWD/qawno" ./qawno/pawncc "$PWD/$script" \
+        -i"$PWD/qawno/include" \
+        -o"$PWD/$stage/filterscripts/$(basename "$script" .pwn).amx" \
+        '-;+' '-(+' '-d3' '-Z+' -E
+done
+
 # Everything tracked in git except development-only files.
 git ls-files -z | tr '\0' '\n' | grep -v -E '^(\.github/|tests/|\.vscode/|\.gitattributes$|\.gitignore$|CONTRIBUTING\.md$)' |
 while IFS= read -r file; do
@@ -32,5 +42,6 @@ cp mysql.ini.example "$stage/mysql.ini"
 printf '%s\n%s\n' "$version" "$commit" > "$stage/VERSION.txt"
 
 test -s "$stage/gamemodes/basescript.amx"
+test -s "$stage/filterscripts/npc_trains.amx"
 (cd dist && zip -qr -9 "$name.zip" "$name")
 echo "Built dist/$name.zip ($(du -h "dist/$name.zip" | cut -f1))"

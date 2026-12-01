@@ -13,7 +13,7 @@ ENTRY = SOURCE / "entry.inc"
 # cover them, so they don't need their own tests.inc. Every NEW module does.
 LEGACY_MODULES = {
     "server/misc", "server/operation", "server/database", "server/vehicles",
-    "player/variables", "player/accounts", "player/spawns", "player/commands",
+    "player/variables", "player/accounts", "player/commands",
 }
 
 # Files that hold secrets or are build/runtime output. Never commit them.

@@ -11,7 +11,7 @@ hook OnPlayerLogin(playerid, bool:is_new_account)
 stock Test_Boundaries()
 {
     Test_Check(strlen(ReturnPlayerName(0)) == 24, "maximum-length player name preserved");
-    new params[256], command[32];
+    new params[256];
     for (new skin = -2; skin <= 313; skin++)
     {
         Player_SetSkin(0, 60);
@@ -39,27 +39,15 @@ stock Test_Boundaries()
         "help", "stats", "pm", "time", "kill", "skin", "pos", "changepassword", "v", "myvehicles", "dv",
         "acmds", "goto", "gethere", "heal", "kick", "announce",
         "ban", "givemoney", "setmoney", "settime",
-        "setadmin", "lockserver", "unlockserver"
+        "setadmin", "lockserver", "unlockserver",
+        "cmds", "commands"
     };
-    static const levels[] = {0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,2,2,2,2,3,3,3};
-    params[0] = EOS;
+    static const levels[] = {0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,2,2,2,2,3,3,3,0,0};
     for (new i; i < sizeof(commands); i++)
     {
-        strcopy(command, commands[i]);
-        Test_Check(PC_CommandExists(command) != 0, "documented command exists");
-        Test_Check(PC_GetFlags(command) == levels[i], "command declares required admin level");
-        for (new level; level <= 3; level++)
-        {
-            Player_SetAdminLevel(0, level);
-            Test_Check(bool:OnPlayerCommandReceived(0, command, params, levels[i]) == (level >= levels[i]), "admin command permission matrix");
-        }
-        Test_Rcon[0] = true;
-        Test_Check(OnPlayerCommandReceived(0, command, params, levels[i]) != 0, "RCON command bypass");
-        Test_Rcon[0] = false;
-        Player_SetLoggedIn(0, false);
-        Test_Check(OnPlayerCommandReceived(0, command, params, levels[i]) == 0, "unauthenticated command blocked");
-        Player_SetLoggedIn(0, true);
+        Test_CheckCommand(commands[i], levels[i]);
     }
+    Player_SetLoggedIn(0, true);
     Player_SetAdminLevel(0, 0);
     Player_SetLoggedIn(0, false);
     Test_Check(OnPlayerRequestSpawn(0) == 0, "unauthenticated spawn request blocked");

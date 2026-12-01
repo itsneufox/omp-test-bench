@@ -13,7 +13,6 @@
 /qawno/                          @itsneufox
 /omp-server                      @itsneufox
 /omp-server.exe                  @itsneufox
-/omp-server.pdb                  @itsneufox
 /*.so                            @itsneufox
 /*.dll                           @itsneufox
 /config.json                     @itsneufox
