@@ -1,0 +1,10 @@
+Core not a native: a section heading in omp_npc.inc's Pawno native list comment
+Appearance not a native: a section heading in omp_npc.inc's Pawno native list comment
+Vehicles not a native: a section heading in omp_npc.inc's Pawno native list comment
+Animations not a native: a section heading in omp_npc.inc's Pawno native list comment
+Playback not a native: a section heading in omp_npc.inc's Pawno native list comment
+Surfing not a native: a section heading in omp_npc.inc's Pawno native list comment
+Records not a native: a section heading in omp_npc.inc's Pawno native list comment
+Paths not a native: a section heading in omp_npc.inc's Pawno native list comment
+Nodes not a native: a section heading in omp_npc.inc's Pawno native list comment
+Callbacks not a native: a section heading in omp_npc.inc's Pawno native list comment
