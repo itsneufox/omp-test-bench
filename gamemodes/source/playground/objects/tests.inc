@@ -105,6 +105,8 @@ static stock ObjPg_TestGlobal()
     Test_Check(ObjPg_NativeSetDefaultCamCol(false), "objects: SetObjectsDefaultCameraCol(false) (old name) returns true");
     new const after_off = CreateObject(1271, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
     Test_Check(!IsObjectNoCameraCol(after_off) && IsObjectNoCameraCol(after_on), "objects: the default only changes new objects");
+    // The current name, called directly (the wrapper above calls it too).
+    Test_Check(SetObjectsDefaultCameraCollision(false), "objects: SetObjectsDefaultCameraCollision(false) returns true");
     Test_Check(ObjPg_SetDefaultCameraCol(false) && !ObjPg_GetDefaultCameraCol(), "objects: default camera collision restored");
     DestroyObject(after_on);
     DestroyObject(after_off);

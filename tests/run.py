@@ -138,7 +138,7 @@ def main():
                         "-o" + str(work / "gamemodes/fuzz.amx"),
                         "-;+", "-(+", "-d3", "-Z+", "-E",
                         "TEST_SEED=" + str(args.seed), "TEST_ITERATIONS=" + str(args.iterations)],
-            cwd=ROOT, env=compiler_env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            cwd=ROOT, env=compiler_env, text=True, errors="replace", stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         print(compile_result.stdout, end="")
         if compile_result.returncode:
             return compile_result.returncode
@@ -151,7 +151,7 @@ def main():
                             "-i" + str(ROOT / "qawno/include"),
                             "-o" + str(work / "filterscripts" / (script.stem + ".amx")),
                             "-;+", "-(+", "-d3", "-Z+", "-E"],
-                cwd=ROOT, env=compiler_env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                cwd=ROOT, env=compiler_env, text=True, errors="replace", stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             if result.returncode:
                 print(result.stdout, end="")
                 print(f"FAIL: {script.relative_to(ROOT).as_posix()} does not compile")
@@ -159,7 +159,7 @@ def main():
             print(f"[BUILD] {script.relative_to(ROOT).as_posix()}: OK")
         process = subprocess.Popen(emulator + [str(ROOT / "omp-server")], cwd=work,
                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                   stderr=subprocess.STDOUT, text=True)
+                                   stderr=subprocess.STDOUT, text=True, errors="replace")
         prefix = ""
         loaded = server_name() + " loaded"
         try:
