@@ -278,7 +278,7 @@ static const Db_TestCommands[][] =
 #include <pp_hooks>
 hook OnTestBench()
 {
-    new const player = 33;
+    new const player = Test_FreePlayerId(13);
     Test_ResetPlayer(player);
 
     DbTest_File();

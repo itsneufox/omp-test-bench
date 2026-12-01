@@ -186,10 +186,7 @@ static const Net_TestCommands[][] =
 #include <pp_hooks>
 hook OnTestBench()
 {
-    // A simulated player outside open.mp's pool: other modules' NPCs may be
-    // using any ID, so skip those.
-    new player = 34;
-    while (player < MAX_PLAYERS - 1 && NPC_IsValid(player)) player++;
+    new const player = Test_FreePlayerId(14);
     Test_ResetPlayer(player);
     pawn_call_public("OnPlayerConnect", "d", player);
 

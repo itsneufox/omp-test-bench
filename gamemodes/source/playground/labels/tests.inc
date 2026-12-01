@@ -334,7 +334,7 @@ static const Labels_TestCommands[][] =
 #include <pp_hooks>
 hook OnTestBench()
 {
-    new const player = 31;
+    new const player = Test_FreePlayerId(11);
     Test_ResetPlayer(player);
     pawn_call_public("OnPlayerConnect", "d", player);
 

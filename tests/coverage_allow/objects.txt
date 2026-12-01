@@ -3,5 +3,3 @@ SetObjectMoveSpeed declared in omp_object.inc but not registered by open.mp 1.6.
 SetPlayerObjectMoveSpeed declared in omp_object.inc but not registered by open.mp 1.6.7 (calling it stops the gamemode loading: "Function not registered")
 SetPlayerObjectNoCameraCollision declared in omp_object.inc but not registered by open.mp 1.6.7 (gamemode fails to load); the registered old name SetPlayerObjectNoCameraCol is tested
 GetPlayerCameraTargetPlayerObject declared in omp_object.inc but not registered by open.mp 1.6.7 (gamemode fails to load); the registered old name GetPlayerCameraTargetPlayerObj is tested
-SetPlayerObjectNoCameraCol deprecated spelling (#pragma deprecated, an error under -E); objects/tests.inc tests the same native through the local alias ObjPg_NativeSetPlayerObjNoCamCol
-GetPlayerCameraTargetPlayerObj deprecated spelling (#pragma deprecated, an error under -E); objects/tests.inc tests the same native through the local alias ObjPg_NativeGetCameraTargetPObj

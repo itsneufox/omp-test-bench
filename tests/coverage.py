@@ -28,8 +28,10 @@ ALIAS = re.compile(r"^\s*native\s+(?:[A-Za-z_][A-Za-z0-9_]*:)?([A-Za-z_][A-Za-z0
 def aliases():
     """Groups of names that are the same server native (deprecated spellings)."""
     pairs = []
-    for name in FILES:
-        path = INCLUDES / name
+    # The bundled includes, plus local names modules declare for a native
+    # (e.g. `native Mod_Native(...) = RealNative;` to reach a deprecated spelling).
+    paths = [INCLUDES / name for name in FILES] + list((ROOT / "gamemodes/source").rglob("*.inc"))
+    for path in paths:
         if path.is_file():
             source = re.sub(r"/\*.*?\*/|//[^\n]*", "", path.read_text(errors="replace"), flags=re.S)
             pairs += ALIAS.findall(source)
@@ -61,7 +63,9 @@ def tested():
     sources += list((ROOT / "tests").glob("*.inc")) + list((ROOT / "tests").glob("*.pwn"))
     names = set()
     for path in sources:
-        text = re.sub(r"//[^\n]*|/\*.*?\*/", "", path.read_text(errors="replace"), flags=re.S)
+        # Strip strings first (so a test description never counts as a call), then comments.
+        text = re.sub(r'"(?:\\.|[^"\\\n])*"', '""', path.read_text(errors="replace"))
+        text = re.sub(r"//[^\n]*|/\*.*?\*/", "", text, flags=re.S)
         names |= set(CALL.findall(text))
     return names
 

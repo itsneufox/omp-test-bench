@@ -78,6 +78,22 @@ stock Test_Check(bool:condition, const description[])
     return 1;
 }
 
+// A simulated player ID that no real player or NPC is using right now, so it
+// is outside open.mp's pool. NPCs can take any ID (other modules' tests make
+// them, from the top ID down), so pick a low `preferred` and never hard-code one.
+stock Test_FreePlayerId(preferred = 10)
+{
+    for (new id = preferred; id < MAX_PLAYERS; id++)
+    {
+        if (!NPC_IsValid(id) && !Test_Connected[id]) return id;
+    }
+    for (new id = 1; id < preferred; id++)
+    {
+        if (!NPC_IsValid(id) && !Test_Connected[id]) return id;
+    }
+    return MAX_PLAYERS - 1;
+}
+
 // Puts a simulated player back to a known state: connected, logged in as a
 // regular player with a fresh session. Module tests may call it between cases.
 stock Test_ResetPlayer(playerid)

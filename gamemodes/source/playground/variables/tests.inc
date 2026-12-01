@@ -213,7 +213,7 @@ static const Vars_TestCommands[][] =
 #include <pp_hooks>
 hook OnTestBench()
 {
-    new const player = 32;
+    new const player = Test_FreePlayerId(12);
     Test_ResetPlayer(player);
 
     VarsTest_SVars();
