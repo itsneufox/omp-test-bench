@@ -2,6 +2,9 @@
 
 #define FILTERSCRIPT
 
+// test bench: build against the open.mp includes in SA-MP compatibility mode
+// (untagged natives, both spellings, legacy API) instead of patching hundreds of tags.
+#define SAMP_COMPAT
 #include <a_samp>
 
 #define USE_COLANDREAS
@@ -39,6 +42,91 @@
 		#tryinclude <YSI_Data\y_iterate>
 	#endif
 #endif
+
+// test bench: the script keeps label ids untagged; open.mp tags INVALID_3DTEXT_ID as Text3D.
+#undef INVALID_3DTEXT_ID
+#define INVALID_3DTEXT_ID 65535
+
+// test bench: map editors work in their own virtual world (see filterscripts/creator.md).
+// The creator has one map that every editor shares, so all editors share this
+// one world. Everything the map creates is forced into it; players outside
+// the editor never see or collide with it. tests/lint.py checks that nothing
+// else in the repo uses this number.
+#define CREATOR_VIRTUAL_WORLD		9000
+
+#if !defined _streamer_included || !defined foreach
+	#error test bench: creator.pwn needs streamer.inc and foreach.inc (gamemodes/source/dependencies)
+#endif
+
+stock STREAMER_TAG_OBJECT:tb_CreateDynamicObject(modelid, Float:x, Float:y, Float:z, Float:rx, Float:ry, Float:rz, worldid = -1, interiorid = -1, playerid = -1, Float:streamdistance = STREAMER_OBJECT_SD, Float:drawdistance = STREAMER_OBJECT_DD, STREAMER_TAG_AREA:areaid = STREAMER_TAG_AREA:-1, priority = 0)
+{
+	#pragma unused worldid
+	return CreateDynamicObject(modelid, x, y, z, rx, ry, rz, CREATOR_VIRTUAL_WORLD, interiorid, playerid, streamdistance, drawdistance, areaid, priority);
+}
+#define _ALS_CreateDynamicObject
+#define CreateDynamicObject tb_CreateDynamicObject
+
+stock STREAMER_TAG_PICKUP:tb_CreateDynamicPickup(modelid, type, Float:x, Float:y, Float:z, worldid = -1, interiorid = -1, playerid = -1, Float:streamdistance = STREAMER_PICKUP_SD, STREAMER_TAG_AREA:areaid = STREAMER_TAG_AREA:-1, priority = 0)
+{
+	#pragma unused worldid
+	return CreateDynamicPickup(modelid, type, x, y, z, CREATOR_VIRTUAL_WORLD, interiorid, playerid, streamdistance, areaid, priority);
+}
+#define _ALS_CreateDynamicPickup
+#define CreateDynamicPickup tb_CreateDynamicPickup
+
+stock STREAMER_TAG_MAP_ICON:tb_CreateDynamicMapIcon(Float:x, Float:y, Float:z, type, color, worldid = -1, interiorid = -1, playerid = -1, Float:streamdistance = STREAMER_MAP_ICON_SD, style = MAPICON_LOCAL, STREAMER_TAG_AREA:areaid = STREAMER_TAG_AREA:-1, priority = 0)
+{
+	#pragma unused worldid
+	return CreateDynamicMapIcon(x, y, z, type, color, CREATOR_VIRTUAL_WORLD, interiorid, playerid, streamdistance, style, areaid, priority);
+}
+#define _ALS_CreateDynamicMapIcon
+#define CreateDynamicMapIcon tb_CreateDynamicMapIcon
+
+stock STREAMER_TAG_3D_TEXT_LABEL:tb_CreateDynamic3DTextLabel(const text[], color, Float:x, Float:y, Float:z, Float:drawdistance, attachedplayer = INVALID_PLAYER_ID, attachedvehicle = INVALID_VEHICLE_ID, testlos = 0, worldid = -1, interiorid = -1, playerid = -1, Float:streamdistance = STREAMER_3D_TEXT_LABEL_SD, STREAMER_TAG_AREA:areaid = STREAMER_TAG_AREA:-1, priority = 0)
+{
+	#pragma unused worldid
+	return CreateDynamic3DTextLabel(text, color, x, y, z, drawdistance, attachedplayer, attachedvehicle, testlos, CREATOR_VIRTUAL_WORLD, interiorid, playerid, streamdistance, areaid, priority);
+}
+#define _ALS_CreateDynamic3DTextLabel
+#define CreateDynamic3DTextLabel tb_CreateDynamic3DTextLabel
+
+stock STREAMER_TAG_ACTOR:tb_CreateDynamicActor(modelid, Float:x, Float:y, Float:z, Float:r, invulnerable = true, Float:health = 100.0, worldid = 0, interiorid = -1, playerid = -1, Float:streamdistance = STREAMER_ACTOR_SD, STREAMER_TAG_AREA:areaid = STREAMER_TAG_AREA:-1, priority = 0)
+{
+	#pragma unused worldid
+	return CreateDynamicActor(modelid, x, y, z, r, invulnerable, health, CREATOR_VIRTUAL_WORLD, interiorid, playerid, streamdistance, areaid, priority);
+}
+#define _ALS_CreateDynamicActor
+#define CreateDynamicActor tb_CreateDynamicActor
+
+stock tb_CreateVehicle(modelid, Float:x, Float:y, Float:z, Float:angle, color1, color2, respawn_delay, addsiren = 0)
+{
+	new vehicleid = CreateVehicle(modelid, x, y, z, angle, color1, color2, respawn_delay, addsiren);
+	if(vehicleid != INVALID_VEHICLE_ID) SetVehicleVirtualWorld(vehicleid, CREATOR_VIRTUAL_WORLD);
+	return vehicleid;
+}
+#if defined _ALS_CreateVehicle
+	#undef CreateVehicle
+#else
+	#define _ALS_CreateVehicle
+#endif
+#define CreateVehicle tb_CreateVehicle
+
+stock tb_AddStaticVehicle(modelid, Float:x, Float:y, Float:z, Float:angle, color1, color2)
+{
+	new vehicleid = AddStaticVehicle(modelid, x, y, z, angle, color1, color2);
+	if(vehicleid != INVALID_VEHICLE_ID) SetVehicleVirtualWorld(vehicleid, CREATOR_VIRTUAL_WORLD);
+	return vehicleid;
+}
+#if defined _ALS_AddStaticVehicle
+	#undef AddStaticVehicle
+#else
+	#define _ALS_AddStaticVehicle
+#endif
+#define AddStaticVehicle tb_AddStaticVehicle
+
+// Editors only: who sees gang zones, checkpoints and removed buildings
+// (these have no virtual world of their own).
+#define tb_IsEditor(%0) (CreatorInfo[(%0)][ucCameraMode])
 
 //Uncomment to enable
 //#define ONLY_FOR_RCON_ADMINS
@@ -345,6 +433,7 @@
 #define INCORRECT_INTERIOR_ID_ERROR		"Enter the valid ID of interior!"
 #define TELEPORTED_TO_INTERIOR			"You moved to interior id %d"
 #define TELEPORTED_TO_VW				"You moved to virtual world id %d"
+#define TB_EDITOR_VW_LOCKED			"The map editor keeps you in its own virtual world while you edit." // test bench
 #define INCORRECT_MAP_MARKER_ERROR		"Set the marker on the map!"
 #define TELEPORTED_TO_DEFAULT_INT		"You moved to %s interior"
 #define INCORRECT_CAM_SPEED_ERROR		"Enter the valid camera speed!"
@@ -423,14 +512,15 @@
 #define PICKUP							"Pickup"
 #define CHECKPOINT						"Checkpoint"
 #define RACECP							"Race checkpoint"
-#define MAPICON							"Map icon"
+// test bench: MAPICON and SELECT_OBJECT are open.mp tag/enum names, renamed with a UC_ prefix
+#define UC_MAPICON						"Map icon"
 #define GANGZONE						"Gangzone"
 #define LABEL							"3D text"
 #define NEXT_ITEM						"Next"
 #define PREV_ITEM						"Back"
 #define EMPTY_MAP_ERROR					"Currently nothing is created!"
 #define EDIT_OBJECT						"Edit object"
-#define SELECT_OBJECT					"Select object"
+#define UC_SELECT_OBJECT				"Select object"
 #define TELEPORT_TO_OBJECT				"Move to object"
 #define TELEPORT_OBJECT					"Move object to youself"
 #define COPY_ATTACHED_OBJECT			"Copy attached object"
@@ -8253,7 +8343,7 @@ RemoveBuilding(modelid, Float:fX, Float:fY, Float:fZ, Float:fRadius)
 		for(new i = GetPlayerPoolSize(); i >= 0; --i)
 		#endif
 		{
-			RemoveBuildingForPlayer(i, modelid, fX, fY, fZ, fRadius);
+			if(tb_IsEditor(i)) RemoveBuildingForPlayer(i, modelid, fX, fY, fZ, fRadius); // test bench: editors only
 		}
 		return RemoveCount - 1;
 	}
@@ -8395,11 +8485,11 @@ RemoveBuilding(modelid, Float:fX, Float:fY, Float:fZ, Float:fRadius)
 #endif
 
 #if defined SetDynamicObjectMaterialText
-	uc_SetDynamicObjectMaterialText(objectid, materialindex, text[], materialsize = OBJECT_MATERIAL_SIZE_256x128, fontface[] = "Arial", fontsize = 24, bold = 1, fontcolor = 0xFFFFFFFF, backcolor = 0, textalignment = 0)
+	uc_SetDynamicObjectMaterialText(objectid, materialindex, text[], materialsize = OBJECT_MATERIAL_SIZE_256x128, const fontface[] = "Arial", fontsize = 24, bold = 1, fontcolor = 0xFFFFFFFF, backcolor = 0, textalignment = 0) // test bench: const fontface[] (FontNames is const)
 	{
 		if(IsValidDynamicObject(objectid) && ObjectsInfo[objectid][oCreated])
 #else
-	uc_SetObjectMaterialText(objectid, text[], materialindex = 0, materialsize = OBJECT_MATERIAL_SIZE_256x128, fontface[] = "Arial", fontsize = 24, bold = 1, fontcolor = 0xFFFFFFFF, backcolor = 0, textalignment = 0)
+	uc_SetObjectMaterialText(objectid, text[], materialindex = 0, materialsize = OBJECT_MATERIAL_SIZE_256x128, const fontface[] = "Arial", fontsize = 24, bold = 1, fontcolor = 0xFFFFFFFF, backcolor = 0, textalignment = 0) // test bench: const fontface[] (FontNames is const)
 	{
 		if(IsValidObject(objectid) && ObjectsInfo[objectid][oCreated])
 #endif
@@ -9518,7 +9608,7 @@ UpdatePickupVirtualWorld(pickupid, virtualworld)
 	{
 		#if defined Streamer_SetIntData
 			PickupsInfo[pickupid][pVirtualWorld] = virtualworld;
-			Streamer_SetIntData(STREAMER_TYPE_PICKUP, pickupid, E_STREAMER_WORLD_ID, virtualworld);
+			Streamer_SetIntData(STREAMER_TYPE_PICKUP, pickupid, E_STREAMER_WORLD_ID, CREATOR_VIRTUAL_WORLD); // test bench: stays in the editor world, the chosen world is only saved
 		#else
 			new pick = CreatePickup(PickupsInfo[pickupid][pModelid], PickupsInfo[pickupid][pType], PickupsInfo[pickupid][pX], PickupsInfo[pickupid][pY], PickupsInfo[pickupid][pZ], virtualworld);
 			if(pick != -1)
@@ -9586,7 +9676,7 @@ SetCheckpoint(Float:x, Float:y, Float:z, Float:size)
 	for(new i = GetPlayerPoolSize(); i >= 0; --i)
 	#endif
 	{
-		SetPlayerCheckpoint(i, x, y, z, size);
+		if(tb_IsEditor(i)) SetPlayerCheckpoint(i, x, y, z, size); // test bench: editors only
 	}
 	return 1;
 }
@@ -9599,7 +9689,7 @@ original_DisableCheckpoint()
 	for(new i = GetPlayerPoolSize(); i >= 0; --i)
 	#endif
 	{
-		DisablePlayerCheckpoint(i);
+		if(tb_IsEditor(i)) DisablePlayerCheckpoint(i); // test bench: editors only
 	}
 	return 1;
 }
@@ -9639,7 +9729,7 @@ DisableCheckpoint()
 	for(new i = GetPlayerPoolSize(); i >= 0; --i)
 	#endif
 	{
-		DisablePlayerCheckpoint(i);
+		if(tb_IsEditor(i)) DisablePlayerCheckpoint(i); // test bench: editors only
 	}
 	return 1;
 }
@@ -9713,7 +9803,7 @@ SetRaceCheckpoint(type, Float:x, Float:y, Float:z, Float:nextx, Float:nexty, Flo
 	for(new i = GetPlayerPoolSize(); i >= 0; --i)
 	#endif
 	{
-		SetPlayerRaceCheckpoint(i, type, x, y, z, nextx, nexty, nextz, size);
+		if(tb_IsEditor(i)) SetPlayerRaceCheckpoint(i, type, x, y, z, nextx, nexty, nextz, size); // test bench: editors only
 	}
 	return 1;
 }
@@ -9726,7 +9816,7 @@ original_DisableRaceCheckpoint()
 	for(new i = GetPlayerPoolSize(); i >= 0; --i)
 	#endif
 	{
-		DisablePlayerRaceCheckpoint(i);
+		if(tb_IsEditor(i)) DisablePlayerRaceCheckpoint(i); // test bench: editors only
 	}
 	return 1;
 }
@@ -9766,7 +9856,7 @@ DisableRaceCheckpoint()
 	for(new i = GetPlayerPoolSize(); i >= 0; --i)
 	#endif
 	{
-		DisablePlayerRaceCheckpoint(i);
+		if(tb_IsEditor(i)) DisablePlayerRaceCheckpoint(i); // test bench: editors only
 	}
 	return 1;
 }
@@ -10072,7 +10162,12 @@ uc_GangZoneCreate(Float:minx, Float:miny, Float:maxx, Float:maxy)
 
 uc_GangZoneShowForAll(zone, color)
 {
-	if(!GangZoneShowForAll(zone, color)) return 0;
+	// test bench: map gang zones are shown to editors only
+	if(!IsValidGangZone(zone)) return 0;
+	foreach(new i : Player)
+	{
+		if(tb_IsEditor(i)) GangZoneShowForPlayer(i, zone, color);
+	}
 	if(ZonesInfo[zone][gCreated]) ZonesInfo[zone][gColor] = color;
 	return 1;
 }
@@ -10488,7 +10583,7 @@ Update3DTextLabelVirtualWorld(label, virtualworld)
 	{
 		#if defined Streamer_SetIntData
 			LabelsInfo[label][lVirtualWorld] = virtualworld;
-			Streamer_SetIntData(STREAMER_TYPE_3D_TEXT_LABEL, label, E_STREAMER_WORLD_ID, virtualworld);
+			Streamer_SetIntData(STREAMER_TYPE_3D_TEXT_LABEL, label, E_STREAMER_WORLD_ID, CREATOR_VIRTUAL_WORLD); // test bench: stays in the editor world, the chosen world is only saved
 		#else
 			new lab = Create3DTextLabel(LabelsInfo[label][lText], LabelsInfo[label][lColor], LabelsInfo[label][lX], LabelsInfo[label][lY], LabelsInfo[label][lZ], LabelsInfo[label][lDrawDist], virtualworld, LabelsInfo[label][lTestLOS]);
 			if(lab != INVALID_3DTEXT_ID)
@@ -10632,7 +10727,7 @@ public OnFilterScriptInit()
 	{
 		if(!IsPlayerConnected(i)) continue;
 	#endif
-		EnablePlayerCameraTarget(i, 1);
+		EnablePlayerCameraTarget(i, true); // test bench: bool argument
 		CreatorInfo[i][ucAimPoint] = CreatePlayerTextDraw(i, 320.5, 211.5, ".");
 		PlayerTextDrawBackgroundColor(i, CreatorInfo[i][ucAimPoint], 255);
 		PlayerTextDrawLetterSize(i, CreatorInfo[i][ucAimPoint], 0.5, 1.8);
@@ -10652,6 +10747,7 @@ public OnFilterScriptInit()
 	print("\n\t-------------------------");
 	printf("Ultimate Creator v%s by Nexius loaded!", CREATOR_VERSION);
 	print("\t-------------------------\n");
+	printf("[creator] editor virtual world: %d", CREATOR_VIRTUAL_WORLD); // test bench: checked by tests/run.py --smoke
 	return 1;
 }
 
@@ -10687,7 +10783,7 @@ public OnFilterScriptExit()
 
 public OnPlayerConnect(playerid)
 {
-	EnablePlayerCameraTarget(playerid, 1);
+	EnablePlayerCameraTarget(playerid, true); // test bench: bool argument
 	CreatorInfo[playerid][ucAimPoint] = CreatePlayerTextDraw(playerid, 320.5, 211.5, ".");
 	PlayerTextDrawBackgroundColor(playerid, CreatorInfo[playerid][ucAimPoint], 255);
 	PlayerTextDrawLetterSize(playerid, CreatorInfo[playerid][ucAimPoint], 0.5, 1.8);
@@ -10700,10 +10796,8 @@ public OnPlayerConnect(playerid)
 	PlayerTextDrawAlignment(playerid, CreatorInfo[playerid][ucHoldInfo], 2);
 	PlayerTextDrawSetShadow(playerid, CreatorInfo[playerid][ucHoldInfo], 1);
 	PlayerTextDrawColor(playerid, CreatorInfo[playerid][ucHoldInfo], -1);
-	for(new i = sizeof(RemoveInfo) - 1; i >= 0; --i)
-	{
-		if(RemoveInfo[i][rbRemoved]) RemoveBuildingForPlayer(playerid, RemoveInfo[i][rbModelid], RemoveInfo[i][rbX], RemoveInfo[i][rbY], RemoveInfo[i][rbZ], RemoveInfo[i][rbRadius]);
-	}
+	// test bench: removed buildings are applied when the player enters the editor (tb_EnterEditorWorld), not on connect
+	CreatorInfo[playerid][ucCameraMode] = false; // test bench: a new player in this slot is not an editor
 	CreatorInfo[playerid][ucTunDialog] = false;
 	CreatorInfo[playerid][ucDupDialog] = false;
 	CreatorInfo[playerid][ucEditDialog] = false;
@@ -10753,6 +10847,11 @@ public OnPlayerDisconnect(playerid, reason)
 
 public OnPlayerSpawn(playerid)
 {
+	if(CreatorInfo[playerid][ucCameraMode]) // test bench: spawned while editing (e.g. by the gamemode)
+	{
+		CreatorInfo[playerid][ucCameraMode] = false;
+		tb_LeaveEditorWorld(playerid);
+	}
 	CreatorInfo[playerid][ucMode] = 0;
 	CreatorInfo[playerid][ucLrOld] = 0;
 	CreatorInfo[playerid][ucUdOld] = 0;
@@ -10769,13 +10868,16 @@ public OnPlayerSpawn(playerid)
 	PlayerTextDrawHide(playerid, CreatorInfo[playerid][ucAimPoint]);
 	PlayerTextDrawHide(playerid, CreatorInfo[playerid][ucHoldInfo]);
 	DestroyPlayerObject(playerid, CreatorInfo[playerid][ucFlyObject]);
-	SetTimerEx("CreatorSpawn", DELAY_AFTER_SPAWN, 0, "i", playerid);
+	SetTimerEx("CreatorSpawn", DELAY_AFTER_SPAWN, false, "i", playerid); // test bench: bool argument
 	CreatorInfo[playerid][ucFlyObject] = 0;
 	return 1;
 }
 
 public OnPlayerCommandText(playerid, cmdtext[])
 {
+	// test bench: outside the editor only /edit and /flymode belong to the creator. Everything
+	// else goes on to the gamemode (Pawn.CMD), which has its own /time and /settime.
+	if(!CreatorInfo[playerid][ucCameraMode] && !tb_IsEditorCommand(cmdtext, "/edit") && !tb_IsEditorCommand(cmdtext, "/flymode")) return 0;
 	//Main (enter flymode)
 	dcmd2(edit, 4, cmdtext);
 
@@ -11262,6 +11364,14 @@ public OnPlayerCommandText(playerid, cmdtext[])
 
 public OnPlayerUpdate(playerid)
 {
+	// test bench: editors stay in the editor world even if another script moves them
+	// (/gethere), and nobody else stays in it (/goto to an editor).
+	if(!IsPlayerNPC(playerid))
+	{
+		new tb_vw = GetPlayerVirtualWorld(playerid);
+		if(CreatorInfo[playerid][ucCameraMode]) { if(tb_vw != CREATOR_VIRTUAL_WORLD) SetPlayerVirtualWorld(playerid, CREATOR_VIRTUAL_WORLD); }
+		else if(tb_vw == CREATOR_VIRTUAL_WORLD) SetPlayerVirtualWorld(playerid, 0);
+	}
 	if(CreatorInfo[playerid][ucCameraMode])
 	{
 		new
@@ -15701,7 +15811,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 							ApplyActorAnimation(clickedid, AnimationsArray[animid][aLibName], AnimationsArray[animid][aAnimName], 4.1, 1, 0, 0, 0, 0);
 						#endif
 						static strtmp[145];
-						SetTimerEx("ReApplyActorAnimation", DELAY_ANIM_REAPPLYING, 0, "i", clickedid);
+						SetTimerEx("ReApplyActorAnimation", DELAY_ANIM_REAPPLYING, false, "i", clickedid); // test bench: bool argument
 						format(strtmp, sizeof strtmp, ACTOR_ANIM_CHANGED, clickedid, animid);
 						SendClientMessage(playerid, DEFAULT_COLOR, strtmp);
 					}
@@ -18055,11 +18165,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 						ShowCreatorDialog(playerid, DIALOG_TELEPORT_IN_VW);
 						return SendClientMessage(playerid, DEFAULT_COLOR, INCORRECT_VW_ERROR);
 					}
-					static strtmp2[145];
-					new vw = strval(inputtext);
-					SetPlayerVirtualWorld(playerid, vw);
-					format(strtmp2, sizeof strtmp2, TELEPORTED_TO_VW, vw);
-					SendClientMessage(playerid, DEFAULT_COLOR, strtmp2);
+					SendClientMessage(playerid, DEFAULT_COLOR, TB_EDITOR_VW_LOCKED); // test bench: no leaving the editor world
 				}
 				else if(!CreatorInfo[playerid][ucCalledFromCmd]) ShowCreatorDialog(playerid, DIALOG_TELEPORT_INTO);
 				return 1;
@@ -20154,8 +20260,8 @@ public OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
 		}
 		if(newkeys & KEY_SECONDARY_ATTACK)
 		{
-			if(isnull(MapName)) SetTimerEx("ShowCreatorDialogEx", DELAY_CALL_MAIN_MENU, 0, "ii", playerid, DIALOG_CHOOSE_MAP);
-			else SetTimerEx("ShowCreatorDialogEx", DELAY_CALL_MAIN_MENU, 0, "ii", playerid, DIALOG_MAIN);
+			if(isnull(MapName)) SetTimerEx("ShowCreatorDialogEx", DELAY_CALL_MAIN_MENU, false, "ii", playerid, DIALOG_CHOOSE_MAP); // test bench: bool argument
+			else SetTimerEx("ShowCreatorDialogEx", DELAY_CALL_MAIN_MENU, false, "ii", playerid, DIALOG_MAIN); // test bench: bool argument
 		}
 	}
 	return 1;
@@ -20217,6 +20323,7 @@ public OnVehicleSpawn(vehicleid)
 	if(VehiclesInfo[vehicleid][vCreated])
 	{
 		new i;
+		SetVehicleVirtualWorld(vehicleid, CREATOR_VIRTUAL_WORLD); // test bench: map vehicles respawn in the editor world
 		SetVehiclePos(vehicleid, VehiclesInfo[vehicleid][vX], VehiclesInfo[vehicleid][vY], VehiclesInfo[vehicleid][vZ]);
 		SetVehicleZAngle(vehicleid, VehiclesInfo[vehicleid][vRotZ]);
 		if(VehiclesInfo[vehicleid][vPaintjob] < 3) ChangeVehiclePaintjob(vehicleid, VehiclesInfo[vehicleid][vPaintjob]);
@@ -20226,6 +20333,13 @@ public OnVehicleSpawn(vehicleid)
 		}
 	}
 	return 1;
+}
+
+// test bench: is cmdtext exactly `name` or `name ...`?
+tb_IsEditorCommand(const cmdtext[], const name[])
+{
+	new len = strlen(name);
+	return !strcmp(cmdtext, name, true, len) && (cmdtext[len] == '\0' || cmdtext[len] == ' ');
 }
 
 fpublic cmd_flymode(playerid, const params[]) return cmd_edit(playerid, params);
@@ -23452,7 +23566,7 @@ fpublic cmd_actanim(playerid, const params[])
 			ApplyActorAnimation(selectedid, AnimationsArray[animid][aLibName], AnimationsArray[animid][aAnimName], 4.1, 1, 0, 0, 0, 0);
 		#endif
 		static strtmp[145];
-		SetTimerEx("ReApplyActorAnimation", DELAY_ANIM_REAPPLYING, 0, "i", selectedid);
+		SetTimerEx("ReApplyActorAnimation", DELAY_ANIM_REAPPLYING, false, "i", selectedid); // test bench: bool argument
 		format(strtmp, sizeof strtmp, ACTOR_ANIM_CHANGED, selectedid, animid);
 		SendClientMessage(playerid, DEFAULT_COLOR, strtmp);
 	}
@@ -26487,11 +26601,7 @@ fpublic cmd_setvw(playerid, const params[])
 	else if(!IsNumeric(params)) return SendClientMessage(playerid, DEFAULT_COLOR, INCORRECT_VW_ERROR);
 	else
 	{
-		static strtmp2[145];
-		new vw = strval(params);
-		SetPlayerVirtualWorld(playerid, vw);
-		format(strtmp2, sizeof strtmp2, TELEPORTED_TO_VW, vw);
-		SendClientMessage(playerid, DEFAULT_COLOR, strtmp2);
+		SendClientMessage(playerid, DEFAULT_COLOR, TB_EDITOR_VW_LOCKED); // test bench: no leaving the editor world
 	}
 	return 1;
 }
@@ -27103,7 +27213,8 @@ fpublic CreatorSpawn(playerid)
 	return 1;
 }
 
-ShowCreatorDialog(playerid, dialogid, text[] = "", versatile = false)
+// test bench: const text[] (callers pass string literals)
+ShowCreatorDialog(playerid, dialogid, const text[] = "", versatile = false)
 {
 	switch(dialogid)
 	{
@@ -27480,7 +27591,7 @@ ShowCreatorDialog(playerid, dialogid, text[] = "", versatile = false)
 							if(d >= tmp)
 							{
 								if(c >= MAX_ITEMS_PER_PAGE) break;
-								format(strtmp2, sizeof strtmp2, MAPICON" %d\t(id %d)\t%0.1f %0.1f %0.1f\n", IconsInfo[i][iType], i, IconsInfo[i][iX], IconsInfo[i][iY], IconsInfo[i][iZ]);
+								format(strtmp2, sizeof strtmp2, UC_MAPICON" %d\t(id %d)\t%0.1f %0.1f %0.1f\n", IconsInfo[i][iType], i, IconsInfo[i][iX], IconsInfo[i][iY], IconsInfo[i][iZ]);
 								strcat(strtmp, strtmp2);
 								++c;
 							}
@@ -27530,7 +27641,7 @@ ShowCreatorDialog(playerid, dialogid, text[] = "", versatile = false)
 			else
 			{
 				static strtmp2[512];
-				format(strtmp2, sizeof strtmp2, SELECT_OBJECT"\n"TELEPORT_TO_OBJECT"\n"TELEPORT_OBJECT"\n");
+				format(strtmp2, sizeof strtmp2, UC_SELECT_OBJECT"\n"TELEPORT_TO_OBJECT"\n"TELEPORT_OBJECT"\n");
 				if(ObjectsInfo[clickedid][oAttachedPlayerID] != INVALID_PLAYER_ID ||
 				ObjectsInfo[clickedid][oAttachedObjectID] != INVALID_OBJECT_ID ||
 				ObjectsInfo[clickedid][oAttachedVehicleID] != INVALID_VEHICLE_ID) strcat(strtmp2, COPY_ATTACHED_OBJECT"\n");
@@ -28570,7 +28681,7 @@ ShowCreatorDialog(playerid, dialogid, text[] = "", versatile = false)
 								{
 									if(c < MAX_ITEMS_PER_PAGE)
 									{
-										format(strtmp2, sizeof strtmp2, MAPICON" (id %d) ["DUPLICATE_OF_ID"]\n", i, j);
+										format(strtmp2, sizeof strtmp2, UC_MAPICON" (id %d) ["DUPLICATE_OF_ID"]\n", i, j);
 										strcat(strtmp, strtmp2);
 										++c;
 									}
@@ -30386,7 +30497,7 @@ FlyMode(playerid)
 		SetPlayerPos(playerid, X, Y, Z);
 	}
 	CreatorInfo[playerid][ucFlyObject] = CreatePlayerObject(playerid, 19300, X, Y, Z, 0.0, 0.0, 0.0);
-	TogglePlayerSpectating(playerid, 1);
+	TogglePlayerSpectating(playerid, true); // test bench: bool argument
 	AttachCameraToPlayerObject(playerid, CreatorInfo[playerid][ucFlyObject]);
 	static strtmp[145], pname[MAX_PLAYER_NAME + 1];
 	GetPlayerName(playerid, pname, sizeof pname);
@@ -30394,6 +30505,39 @@ FlyMode(playerid)
 	SendMessageToCreators(DEFAULT_COLOR, strtmp);
 	if(INTERFACE_VISIBILITY) PlayerTextDrawShow(playerid, CreatorInfo[playerid][ucAimPoint]);
 	CreatorInfo[playerid][ucCameraMode] = true;
+	tb_EnterEditorWorld(playerid); // test bench
+	return 1;
+}
+
+// test bench: move an editor into the editor world and show them what has no world of its own.
+tb_EnterEditorWorld(playerid)
+{
+	SetPlayerVirtualWorld(playerid, CREATOR_VIRTUAL_WORLD);
+	for(new i = RemoveCount - 1; i >= 0; --i)
+	{
+		if(RemoveInfo[i][rbRemoved]) RemoveBuildingForPlayer(playerid, RemoveInfo[i][rbModelid], RemoveInfo[i][rbX], RemoveInfo[i][rbY], RemoveInfo[i][rbZ], RemoveInfo[i][rbRadius]);
+	}
+	for(new i = sizeof(ZonesInfo) - 1; i >= 0; --i)
+	{
+		if(ZonesInfo[i][gCreated]) GangZoneShowForPlayer(playerid, i, ZonesInfo[i][gColor]);
+	}
+	if(CheckpointInfo[cpCreated]) SetPlayerCheckpoint(playerid, CheckpointInfo[cpX], CheckpointInfo[cpY], CheckpointInfo[cpZ], CheckpointInfo[cpSize]);
+	if(RaceCpInfo[rcpCreated]) SetPlayerRaceCheckpoint(playerid, RaceCpInfo[rcpType], RaceCpInfo[rcpX], RaceCpInfo[rcpY], RaceCpInfo[rcpZ], RaceCpInfo[rcpNextX], RaceCpInfo[rcpNextY], RaceCpInfo[rcpNextZ], RaceCpInfo[rcpSize]);
+	return 1;
+}
+
+// test bench: back to the normal world (0); hide the map's gang zones and checkpoints.
+// Call with ucCameraMode already false. Removed buildings stay removed until the
+// player reconnects (RemoveBuildingForPlayer can't be undone).
+tb_LeaveEditorWorld(playerid)
+{
+	SetPlayerVirtualWorld(playerid, 0);
+	for(new i = sizeof(ZonesInfo) - 1; i >= 0; --i)
+	{
+		if(ZonesInfo[i][gCreated]) GangZoneHideForPlayer(playerid, i);
+	}
+	if(CheckpointInfo[cpCreated]) DisablePlayerCheckpoint(playerid);
+	if(RaceCpInfo[rcpCreated]) DisablePlayerRaceCheckpoint(playerid);
 	return 1;
 }
 
@@ -30409,15 +30553,16 @@ CancelFlyMode(playerid)
 {
 	GetPlayerFacingAngle(playerid, CreatorInfo[playerid][ucOldAngle]);
 	GetPlayerPos(playerid, CreatorInfo[playerid][ucOldPosX], CreatorInfo[playerid][ucOldPosY], CreatorInfo[playerid][ucOldPosZ]);
-	CreatorInfo[playerid][ucOldVW] = GetPlayerVirtualWorld(playerid);
+	CreatorInfo[playerid][ucOldVW] = 0; // test bench: leaving the editor returns to world 0
 	CreatorInfo[playerid][ucOldInt] = GetPlayerInterior(playerid);
 	DestroyPlayerObject(playerid, CreatorInfo[playerid][ucFlyObject]);
 	PlayerTextDrawHide(playerid, CreatorInfo[playerid][ucAimPoint]);
 	PlayerTextDrawHide(playerid, CreatorInfo[playerid][ucHoldInfo]);
-	TogglePlayerSpectating(playerid, 0);
+	TogglePlayerSpectating(playerid, false); // test bench: bool argument
 	ResetPlayerSelectedItems(playerid);
 	ResetPlayerHoldingItems(playerid);
 	CreatorInfo[playerid][ucCameraMode] = false;
+	tb_LeaveEditorWorld(playerid); // test bench
 	CreatorInfo[playerid][ucCopyDefObj] = false;
 	CreatorInfo[playerid][ucDelDefObj] = false;
 	CreatorInfo[playerid][ucBufferMode] = 0;
@@ -31794,7 +31939,7 @@ LoadCreatorMap(const filename[], clearoldmap = true)
 					#else
 						ApplyActorAnimation(ac, found[1], found[2], floatstr(found[3]), strval(found[4]), strval(found[5]), strval(found[6]), strval(found[7]), strval(found[8]));
 					#endif
-					SetTimerEx("ReApplyActorAnimation", DELAY_ANIM_REAPPLYING, 0, "i", ac);
+					SetTimerEx("ReApplyActorAnimation", DELAY_ANIM_REAPPLYING, false, "i", ac); // test bench: bool argument
 					#if defined CREATOR_DEBUG
 						#if defined ApplyDynamicActorAnimation
 							format(logtmp, sizeof logtmp, "ApplyDynamicActorAnimation(%d, \"%s\", \"%s\", %.1f, %d, %d, %d, %d, %d);", ac, found[1], found[2], floatstr(found[3]), strval(found[4]), strval(found[5]), strval(found[6]), strval(found[7]), strval(found[8]));
@@ -31821,7 +31966,7 @@ LoadCreatorMap(const filename[], clearoldmap = true)
 					#else
 						ApplyActorAnimation(ac, found[1], found[2], floatstr(found[3]), strval(found[4]), strval(found[5]), strval(found[6]), strval(found[7]), strval(found[8]));
 					#endif
-					SetTimerEx("ReApplyActorAnimation", DELAY_ANIM_REAPPLYING, 0, "i", ac);
+					SetTimerEx("ReApplyActorAnimation", DELAY_ANIM_REAPPLYING, false, "i", ac); // test bench: bool argument
 					#if defined CREATOR_DEBUG
 						#if defined ApplyDynamicActorAnimation
 							format(logtmp, sizeof logtmp, "ApplyDynamicActorAnimation(%d, \"%s\", \"%s\", %.1f, %d, %d, %d, %d, %d);", ac, found[1], found[2], floatstr(found[3]), strval(found[4]), strval(found[5]), strval(found[6]), strval(found[7]), strval(found[8]));
