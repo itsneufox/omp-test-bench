@@ -45,7 +45,6 @@
 // Admin levels
 //
 // The first account ever registered is made ADMIN_LEVEL_ADMIN automatically.
-// Older accounts saved with 2 or 3 still count as admins (checks are ">= level").
 // ==============================================================================================================================================================
 #define ADMIN_LEVEL_NONE            (0)
 #define ADMIN_LEVEL_ADMIN           (1)
