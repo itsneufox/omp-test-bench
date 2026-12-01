@@ -5,8 +5,8 @@
     ?        Description:
              Movement: moving, patrol paths, recordings and navigation nodes.
 
-             Recordings and nodes are shared by the whole server, so loading and
-             unloading recordings and opening and closing nodes need a moderator.
+             Recordings, nodes and paths are shared by the whole server: the
+             commands that change them tell everyone who did it.
 
              Most commands act on your tracked NPC (see api.inc).
 */
@@ -218,7 +218,6 @@ CMD:pauseplayback(playerid, params[])
     return 1;
 }
 
-flags:npcloadrecord(ADMIN_LEVEL_ADMIN)
 CMD:npcloadrecord(playerid, params[])
 {
     new name[NPC_RECORD_NAME_LENGTH];
@@ -234,13 +233,15 @@ CMD:npcloadrecord(playerid, params[])
 
     new const recordid = NPC_LoadRecord(filepath);
     if (recordid == INVALID_RECORD_ID)
-        SendErrorMessage(playerid, "Failed to load record from: %s", filepath);
-    else
-        SendSuccessMessage(playerid, "Record loaded from %s with ID: %d", filepath, recordid);
+        return SendErrorMessage(playerid, "Failed to load record from: %s", filepath);
+
+    SendSuccessMessage(playerid, "Record loaded from %s with ID: %d", filepath, recordid);
+    new text[48 + NPC_RECORD_NAME_LENGTH];
+    format(text, sizeof(text), "loaded NPC recording %s (ID %d).", name, recordid);
+    Npc_Announce(playerid, text);
     return 1;
 }
 
-flags:npcunloadrecord(ADMIN_LEVEL_ADMIN)
 CMD:npcunloadrecord(playerid, params[])
 {
     new recordid;
@@ -249,22 +250,25 @@ CMD:npcunloadrecord(playerid, params[])
 
     new bool:success = NPC_UnloadRecord(recordid);
 
-    if (success)
-        SendSuccessMessage(playerid, "Record %d unloaded successfully", recordid);
-    else
-        SendErrorMessage(playerid, "Failed to unload record %d", recordid);
+    if (!success)
+        return SendErrorMessage(playerid, "Failed to unload record %d", recordid);
+
+    SendSuccessMessage(playerid, "Record %d unloaded successfully", recordid);
+    new text[48];
+    format(text, sizeof(text), "unloaded NPC recording %d.", recordid);
+    Npc_Announce(playerid, text);
     return 1;
 }
 
-flags:npcunloadallrecords(ADMIN_LEVEL_ADMIN)
 CMD:npcunloadallrecords(playerid, params[])
 {
     new bool:success = NPC_UnloadAllRecords();
 
-    if (success)
-        SendSuccessMessage(playerid, "All records unloaded successfully");
-    else
-        SendErrorMessage(playerid, "Failed to unload all records");
+    if (!success)
+        return SendErrorMessage(playerid, "Failed to unload all records");
+
+    SendSuccessMessage(playerid, "All records unloaded successfully");
+    Npc_Announce(playerid, "unloaded every NPC recording.");
     return 1;
 }
 
@@ -304,7 +308,6 @@ CMD:npcstopmove(playerid, params[])
     return 1;
 }
 
-flags:npcopennode(ADMIN_LEVEL_ADMIN)
 CMD:npcopennode(playerid, params[])
 {
     new nodeid;
@@ -314,13 +317,22 @@ CMD:npcopennode(playerid, params[])
     if (nodeid < 0 || nodeid > 63)
         return SendErrorMessage(playerid, "Invalid node ID. Must be between 0 and 63.");
 
+    // Without the file, NPC_OpenNode would download it and freeze the server meanwhile.
+    if (!Npc_HasNodeFile(nodeid))
+        return SendErrorMessage(playerid, "scriptfiles/NPCs/nodes/NODES%d.DAT is missing (get the files from assets.open.mp/npc_nodes/NODES.zip).", nodeid);
+
     new bool:success = NPC_OpenNode(nodeid);
 
     SendSuccessMessage(playerid, "Open node %d: %s", nodeid, success ? "Success" : "Failed");
+    if (success)
+    {
+        new text[32];
+        format(text, sizeof(text), "opened NPC node %d.", nodeid);
+        Npc_Announce(playerid, text);
+    }
     return 1;
 }
 
-flags:npcclosenode(ADMIN_LEVEL_ADMIN)
 CMD:npcclosenode(playerid, params[])
 {
     new nodeid;
@@ -330,9 +342,15 @@ CMD:npcclosenode(playerid, params[])
     if (nodeid < 0 || nodeid > 63)
         return SendErrorMessage(playerid, "Invalid node ID. Must be between 0 and 63.");
 
+    if (!NPC_IsNodeOpen(nodeid))
+        return SendErrorMessage(playerid, "Node %d isn't open.", nodeid);
+
     new bool:success = NPC_CloseNode(nodeid);
 
     SendSuccessMessage(playerid, "Close node %d: %s", nodeid, success ? "Success" : "Failed");
+    new text[32];
+    format(text, sizeof(text), "closed NPC node %d.", nodeid);
+    Npc_Announce(playerid, text);
     return 1;
 }
 
@@ -369,7 +387,6 @@ CMD:npcstopnode(playerid, params[])
     return 1;
 }
 
-flags:npcsetnodepoint(ADMIN_LEVEL_ADMIN)
 CMD:npcsetnodepoint(playerid, params[])
 {
     new nodeid, pointid;
@@ -381,6 +398,12 @@ CMD:npcsetnodepoint(playerid, params[])
 
     new bool:success = NPC_SetNodePoint(nodeid, pointid);
     SendSuccessMessage(playerid, "Set node %d to point %d: %s", nodeid, pointid, success ? "Success" : "Failed");
+    if (success)
+    {
+        new text[48];
+        format(text, sizeof(text), "set NPC node %d to point %d.", nodeid, pointid);
+        Npc_Announce(playerid, text);
+    }
     return 1;
 }
 
@@ -431,5 +454,17 @@ CMD:npcplaynode(playerid, params[])
     new bool:success = NPC_PlayNode(npcid, nodeid, NPC_MOVE_TYPE_JOG, NPC_MOVE_SPEED_AUTO, 0.0, true);
 
     SendSuccessMessage(playerid, "NPC %d play node %d: %s", npcid, nodeid, success ? "Success" : "Failed");
+    return 1;
+}
+
+CMD:npcdestroyallpaths(playerid, params[])
+{
+    new const count = NPC_GetPathCount();
+    if (!NPC_DestroyAllPath())
+        return SendErrorMessage(playerid, "Failed to destroy the paths.");
+
+    Npc_ForgetAllPatrolPaths();
+    SendSuccessMessage(playerid, "Destroyed every NPC path (%d).", count);
+    Npc_Announce(playerid, "destroyed every NPC path (everyone's patrol paths too).");
     return 1;
 }
