@@ -220,6 +220,18 @@ stock Npc_DestroyPatrolPath(const playerid)
     return 1;
 }
 
+// After NPC_DestroyAllPath: every player's patrol path is gone, so forget them
+// all (path IDs are reused, an old ID could point at someone else's new path).
+stock Npc_ForgetAllPatrolPaths()
+{
+    for (new playerid; playerid < MAX_PLAYERS; playerid++)
+    {
+        Npc_PatrolPath[playerid] = INVALID_PATH_ID;
+        Npc_StopPatrolTimer(playerid);
+    }
+    return 1;
+}
+
 // ==============================================================================================================================================================
 // Timers
 // ==============================================================================================================================================================
@@ -371,6 +383,30 @@ stock Npc_ReleaseAll(const playerid)
 // ==============================================================================================================================================================
 // Helpers
 // ==============================================================================================================================================================
+
+// Recordings, nodes and paths are shared by the whole server: tells everyone
+// who changed them. `text` says what happened ("unloaded every recording").
+stock Npc_Announce(const playerid, const text[])
+{
+    new name[MAX_PLAYER_NAME + 1];
+    GetPlayerName(playerid, name, sizeof(name));
+    SendClientMessageToAll(COLOUR_WHITE, EMBED_BLUE "[NPC] " EMBED_WHITE "%s (%d) %s", name, playerid, text);
+    return 1;
+}
+
+// NPC_OpenNode downloads a missing NODES<id>.DAT from assets.open.mp and blocks
+// the server while it does, so the playground only opens nodes whose file is
+// already in scriptfiles/NPCs/nodes/.
+stock bool:Npc_HasNodeFile(const nodeid)
+{
+    if (!(0 <= nodeid < NPC_MAX_NODES))
+    {
+        return false;
+    }
+    new path[32];
+    format(path, sizeof(path), "NPCs/nodes/NODES%d.DAT", nodeid);
+    return fexist(path) != 0;
+}
 
 // Recording names may only use letters, numbers, _ and -, so a player can't
 // load files from outside npcmodes/recordings/.

@@ -910,3 +910,43 @@ CMD:checkposmovingto(playerid, params[])
     SendSuccessMessage(playerid, "NPC %d target position: %.2f, %.2f, %.2f", npcid, x, y, z);
     return 1;
 }
+
+CMD:checkvehiclepos(playerid, params[])
+{
+    new const npcid = Npc_RequireTracked(playerid);
+    if (npcid == INVALID_NPC_ID) return 1;
+
+    new Float:x, Float:y, Float:z;
+    if (!NPC_GetVehiclePos(npcid, x, y, z))
+        return SendErrorMessage(playerid, "NPC %d: no vehicle position.", npcid);
+
+    SendSuccessMessage(playerid, "NPC %d vehicle position: %.2f, %.2f, %.2f", npcid, x, y, z);
+    return 1;
+}
+
+CMD:checkvehiclerot(playerid, params[])
+{
+    new const npcid = Npc_RequireTracked(playerid);
+    if (npcid == INVALID_NPC_ID) return 1;
+
+    new Float:x, Float:y, Float:z;
+    if (!NPC_GetVehicleRot(npcid, x, y, z))
+        return SendErrorMessage(playerid, "NPC %d: no vehicle rotation.", npcid);
+
+    SendSuccessMessage(playerid, "NPC %d vehicle rotation: X=%.2f, Y=%.2f, Z=%.2f", npcid, x, y, z);
+    return 1;
+}
+
+CMD:checkenteringvehicleid(playerid, params[])
+{
+    new const npcid = Npc_RequireTracked(playerid);
+    if (npcid == INVALID_NPC_ID) return 1;
+
+    new const vehicleid = NPC_GetEnteringVehicleID(npcid);
+    if (vehicleid == INVALID_VEHICLE_ID)
+        return SendInfoMessage(playerid, "NPC %d is not getting into a vehicle.", npcid);
+
+    new const seat = NPC_GetEnteringVehicleSeat(npcid), same = NPC_GetEnteringVehicle(npcid);
+    SendSuccessMessage(playerid, "NPC %d is getting into vehicle %d (NPC_GetEnteringVehicle: %d), seat %d", npcid, vehicleid, same, seat);
+    return 1;
+}

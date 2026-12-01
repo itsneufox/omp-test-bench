@@ -39,8 +39,9 @@ static const NpcHelp_Page2[] =
 /npcstopmelee\tStop the melee attack\n\
 /applydance\tDance (ApplyAnimation, 25 s)\n\
 /setdance\tDance (SetAnimation, 25 s)\n\
-/getanim\tShow the current animation\n\
-/resetanim\tStop the animation";
+/getanim\tShow the current animation (/setdance only)\n\
+/resetanim\tStop the animation\n\
+/clearanim\tClear all animations";
 
 static const NpcHelp_Page3[] =
     "/setweapon [id]\tWeapon (0-46)\n\
@@ -51,6 +52,8 @@ static const NpcHelp_Page3[] =
 /sethealth [hp] /setarmour [armour]\tHealth / armour (0-100)\n\
 /setskin [id]\tSkin (0-311)\n\
 /setfacingangle [angle]\tFacing angle (0-360)\n\
+/facepos [x] [y] [z]\tTurn to face a point\n\
+/faceme\tTurn to face you\n\
 /setposhere /setrandomrot\tMove to you / random rotation\n\
 /setvelocity [x] [y] [z]\tVelocity\n\
 /setkeys [keys] [ud] [lr]\tKeys held\n\
@@ -85,15 +88,16 @@ static const NpcHelp_Page4[] =
 /startplayback [name]\tPlay npcmodes/recordings/[name].rec\n\
 /startplaybackex [recordid]\tPlay a loaded recording\n\
 /pauseplayback [1 or 0] /stopplayback\tPause, resume / stop\n\
-/npcloadrecord [name]\tLoad a recording (admins)\n\
-/npcunloadrecord [recordid]\tUnload one (admins)\n\
-/npcunloadallrecords\tUnload all (admins)\n\
-/npcopennode [id] /npcclosenode [id]\tOpen / close a node (admins)\n\
+/npcloadrecord [name]\tLoad a recording (everyone is told)\n\
+/npcunloadrecord [recordid]\tUnload one (everyone is told)\n\
+/npcunloadallrecords\tUnload all (everyone is told)\n\
+/npcopennode [id] /npcclosenode [id]\tOpen / close a node (needs scriptfiles/NPCs/nodes/NODES[id].DAT)\n\
 /npcplaynode [id]\tFollow a navigation node\n\
 /npcpausenode /npcresumenode /npcstopnode\tPause / resume / stop it\n\
-/npcsetnodepoint [node] [point]\tSet a node's point (admins)\n\
+/npcsetnodepoint [node] [point]\tSet a node's point (everyone is told)\n\
 /npcchangenode [node] [link]\tSwitch to another node\n\
-/npcupdatenodepoint [point]\tUpdate the node point";
+/npcupdatenodepoint [point]\tUpdate the node point\n\
+/npcdestroyallpaths\tDestroy every path on the server (everyone is told)";
 
 static const NpcHelp_Page5[] =
     "/npcenterbike [seat]\tWalk into your motorcycle\n\
@@ -103,6 +107,8 @@ static const NpcHelp_Page5[] =
 /npcputinvehicle\tPut it in your vehicle (seat 1)\n\
 /npcexit\tGet out of its vehicle\n\
 /npcremovefromvehicle\tRemove it from its vehicle at once\n\
+/setvehiclepos [x] [y] [z]\tMove its vehicle (nothing: next to you)\n\
+/setvehiclerot [x] [y] [z]\tRotate its vehicle\n\
 /npcusesiren [1 or 0]\tSiren\n\
 /checkenterveh\tTell me when it's getting into a vehicle\n\
 /stopcheckenterveh\tStop telling me\n\
@@ -134,6 +140,8 @@ static const NpcHelp_Page6[] =
 /checkvehiclehealth /checkvehiclegearstate\tVehicle health / gear\n\
 /checkvehiclehydra /checkvehicletrainspeed\tThrusters / train speed\n\
 /checksirenused /checkenteringvehicle\tSiren? / entering a vehicle?\n\
+/checkenteringvehicleid\tWhich vehicle and seat it's getting into\n\
+/checkvehiclepos /checkvehiclerot\tIts vehicle's position / rotation\n\
 /checkpathcount /checkpathpoint /checkpathpointcount\tPaths\n\
 /checkpathpointinrange [path] /checkvalidpath [path]\tPath checks\n\
 /checkplayingplayback /checkplaybackpaused\tPlayback\n\
