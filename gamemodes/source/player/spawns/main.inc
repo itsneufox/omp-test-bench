@@ -51,6 +51,10 @@ hook OnPlayerConnect(playerid)
 // selection first appears, which is also when the login dialog shows).
 hook OnPlayerRequestClass(playerid, classid)
 {
+    if (IsPlayerNPC(playerid))
+    {
+        return 0;
+    }
     Spawn_SetViewedClass(playerid, classid);
     Spawn_ShowClassPreview(playerid);
     return 0;
@@ -68,6 +72,12 @@ hook OnPlayerLogin(playerid, bool:is_new_account)
 
 hook OnPlayerSpawn(playerid)
 {
+    // NPCs spawn too, but they never log in: leave them alone.
+    if (IsPlayerNPC(playerid))
+    {
+        return 0;
+    }
+
     if (!Player_IsLoggedIn(playerid))
     {
         Spawn_ShowLoginScreen(playerid);
@@ -87,6 +97,10 @@ hook OnPlayerSpawn(playerid)
 hook OnPlayerDeath(playerid, killerid, WEAPON:reason)
 {
     #pragma unused killerid, reason
+    if (IsPlayerNPC(playerid))
+    {
+        return 0;
+    }
 
     // Respawn somewhere random (outside, so interior 0).
     new Float:x, Float:y, Float:z, Float:angle;

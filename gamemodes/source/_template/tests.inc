@@ -12,6 +12,11 @@
 #include <pp_hooks>
 hook OnTestBench()
 {
+    // Every command needs this: it checks the admin level the command asks
+    // for and that it's blocked before login. CI fails if a command has none.
+    Test_CheckCommand("coins", ADMIN_LEVEL_NONE);
+    Test_CheckCommand("givecoins", ADMIN_LEVEL_ADMIN);
+
     Coins_Set(0, 0);
     Test_Check(Coins_Get(0) == 0, "coins: start at zero");
 
@@ -21,6 +26,10 @@ hook OnTestBench()
 
     Coins_Give(0, -42);
     Test_Check(Coins_Get(0) == 0, "coins: negative amounts take coins away");
+
+    // Run the commands with random input: CI fails on any runtime error.
+    Test_FuzzCommand("coins");
+    Test_FuzzCommand("givecoins");
 
     Coins_Set(0, 0);
     return 0;

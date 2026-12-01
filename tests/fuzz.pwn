@@ -15,7 +15,8 @@
 new bool:Test_Connected[MAX_PLAYERS];
 new bool:Test_Rcon[MAX_PLAYERS];
 new Test_Name[MAX_PLAYER_NAME + 1] = "abcdefghijklmnopqrstuvwx";
-static Test_Kicks, Test_Bans, Test_Checks, Test_Failures;
+static Test_Kicks, Test_Bans, Test_Checks, Test_Failures, Test_AsyncPending;
+new Map:Test_CheckedCommands;
 static Test_State = TEST_SEED;
 
 stock bool:Test_IsConnected(playerid)
@@ -85,6 +86,79 @@ stock Test_ResetPlayer(playerid)
     Account_StartSession(playerid);
     return 1;
 }
+
+// Checks that /command exists, asks for `level`, and is refused before login
+// and to players below that level (RCON admins always pass).
+stock Test_CheckCommand(const command[], const level)
+{
+    new name[32], params[1];
+    strcopy(name, command);
+    if (!map_valid(Test_CheckedCommands)) Test_CheckedCommands = map_new();
+    map_str_set(Test_CheckedCommands, name, level);
+
+    new description[96];
+    format(description, sizeof(description), "/%s exists", name);
+    Test_Check(PC_CommandExists(name) != 0, description);
+    format(description, sizeof(description), "/%s asks for admin level %d", name, level);
+    Test_Check(PC_GetFlags(name) == level, description);
+
+    new const old_level = Player_GetAdminLevel(0);
+    new const bool:old_logged_in = Player_IsLoggedIn(0);
+    Player_SetLoggedIn(0, true);
+    for (new player_level; player_level <= ADMIN_LEVEL_OWNER; player_level++)
+    {
+        Player_SetAdminLevel(0, player_level);
+        format(description, sizeof(description), "/%s allowed only from level %d", name, level);
+        Test_Check(bool:OnPlayerCommandReceived(0, name, params, level) == (player_level >= level), description);
+    }
+    Player_SetAdminLevel(0, ADMIN_LEVEL_NONE);
+    Test_Rcon[0] = true;
+    format(description, sizeof(description), "/%s allowed for RCON admins", name);
+    Test_Check(OnPlayerCommandReceived(0, name, params, level) != 0, description);
+    Test_Rcon[0] = false;
+    Player_SetLoggedIn(0, false);
+    format(description, sizeof(description), "/%s blocked before login", name);
+    Test_Check(OnPlayerCommandReceived(0, name, params, level) == 0, description);
+    Player_SetLoggedIn(0, old_logged_in);
+    Player_SetAdminLevel(0, old_level);
+    return 1;
+}
+
+// Runs /command as `playerid` with `count` random inputs. Runtime errors fail the suite.
+stock Test_FuzzCommand(const command[], const count = 50, const playerid = 0)
+{
+    static const alphabet[] = "0123456789-+. abcdefXYZ_~%{}[]\\'";
+    new callback[48], params[128];
+    format(callback, sizeof(callback), "pc_cmd_%s", command);
+    // Aliases (like /center) have no pc_cmd_ function of their own.
+    if (funcidx(callback) == -1) return 0;
+    for (new i; i < count; i++)
+    {
+        new length = (Test_Next() & cellmax) % sizeof(params);
+        // Mostly short inputs, which reach past the usage checks.
+        if (i % 4) length %= 12;
+        for (new j; j < length; j++) params[j] = alphabet[(Test_Next() & cellmax) % (sizeof(alphabet) - 1)];
+        params[length] = EOS;
+        pawn_call_public(callback, "ds", playerid, params);
+    }
+    return 1;
+}
+
+// Runs /command as `playerid`, straight to the command (no
+// permission check). Returns what the command returned.
+stock Test_Command(const command[], const params[] = "", const playerid = 0)
+{
+    new callback[48], text[144];
+    format(callback, sizeof(callback), "pc_cmd_%s", command);
+    if (funcidx(callback) == -1) return 0;
+    strcopy(text, params);
+    return pawn_call_public(callback, "ds", playerid, text);
+}
+
+// For tests that wait for timers: call Test_BeginAsync() before starting and
+// Test_EndAsync() when done. The suite waits (up to 20 s) for all of them.
+stock Test_BeginAsync() { Test_AsyncPending++; return 1; }
+stock Test_EndAsync() { if (Test_AsyncPending > 0) Test_AsyncPending--; return 1; }
 
 stock Test_Next()
 {
@@ -307,7 +381,24 @@ public Test_Run()
     // Module tests start from a clean, connected, logged-in player 0.
     Test_ResetPlayer(0);
     pawn_call_public("OnTestBench", "");
+    // Tests that wait for timers (Test_BeginAsync) get up to 20 seconds.
+    for (new waited; Test_AsyncPending > 0 && waited < 20000; waited += 50) wait_ms(50);
+    Test_Check(Test_AsyncPending == 0, "async module tests finished in time");
     Test_Check(TestDb_SavedCaches == 0, "module tests released their caches");
+
+    // Every command must have its permissions checked by some test.
+    new CmdArray:registered = PC_GetCommandArray(), name[32], missing;
+    for (new i, size = PC_GetArraySize(registered); i < size; i++)
+    {
+        PC_GetCommandName(registered, i, name);
+        if (!map_has_str_key(Test_CheckedCommands, name))
+        {
+            if (++missing <= 10) printf("[TEST] FAIL: /%s has no Test_CheckCommand", name);
+            Test_Failures++;
+        }
+        Test_Checks++;
+    }
+    PC_FreeArray(registered);
 
     printf("[TEST] %s: %d checks, %d failures", Test_Failures ? ("FAILED") : ("PASS"), Test_Checks, Test_Failures);
     SendRconCommand("exit");

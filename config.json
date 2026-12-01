@@ -61,7 +61,7 @@
         "use_prefix": true,
         "use_timestamp": true
     },
-    "max_bots": 0,
+    "max_bots": 20,
     "max_players": 50,
     "name": "neufox's OMP Test Bench",
     "network": {
@@ -104,6 +104,7 @@
     "pawn": {
         "legacy_plugins": [
             "crashdetect",
+            "streamer",
             "PawnPlus",
             "mysql",
             "samp_bcrypt"
@@ -111,7 +112,9 @@
         "main_scripts": [
             "basescript"
         ],
-        "side_scripts": []
+        "side_scripts": [
+            "filterscripts/npc_trains"
+        ]
     },
     "rcon": {
         "allow_teleport": false,

@@ -37,6 +37,8 @@
 #include <PawnPlus>
 #include <pp_hooks>
 #include <tdialogs>
+#include <streamer>
+#include <shellgame>                    // Hooks callbacks the old way (ALS); pp_hooks hooks still work after it
 
 // ==============================================================================================================================================================
 // Core (everything below may use these)
@@ -51,6 +53,13 @@
 // ==============================================================================================================================================================
 #include "source/server/clock/main"
 #include "source/server/vehicles/main"
+
+// The playground: test vehicles/objects/actors, NPCs, the shell game and the
+// self-test. World first (the others use its vehicles and /cleanup).
+#include "source/server/world/main"
+#include "source/server/npcs/main"
+#include "source/server/shellgame/main"   // Before accounts: settles bets before the save on disconnect
+#include "source/server/autotest/main"
 
 // ==============================================================================================================================================================
 // Player systems

@@ -94,7 +94,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Compile with warnings as errors
+      - name: Compile gamemode and filterscripts with warnings as errors
         shell: pwsh
         run: |
           & .\qawno\pawncc.exe "$PWD\gamemodes\basescript.pwn" -Dgamemodes `
@@ -102,6 +102,11 @@ jobs:
             '-;+' '-(+' '-d3' '-Z+' -E
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (-not (Test-Path gamemodes\basescript.amx)) { Write-Error "no .amx produced"; exit 1 }
+          foreach ($script in Get-ChildItem filterscripts\*.pwn) {
+            & .\qawno\pawncc.exe $script.FullName "-i$PWD\qawno\include" `
+              "-o$PWD\filterscripts\$($script.BaseName).amx" '-;+' '-(+' '-d3' '-Z+' -E
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
   # The one check to mark as "required" in branch protection: it passes
   # only when every job above passed.
