@@ -24,6 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: python3 tests/lint.py
+      - run: python3 tests/coverage.py --report
 
   runtime:
     name: Runtime tests (seed ${{ matrix.seed }})

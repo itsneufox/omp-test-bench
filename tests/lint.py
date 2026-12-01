@@ -51,7 +51,7 @@ def main():
             included.append(match[1][len("source/"):-len("/main")])
 
     modules = sorted(path.parent.relative_to(SOURCE).as_posix()
-                     for area in ("server", "player")
+                     for area in ("server", "playground", "player")
                      for path in (SOURCE / area).glob("*/main.inc"))
     for module in modules:
         folder = SOURCE / module
