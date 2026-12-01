@@ -19,7 +19,7 @@ ALLOW = ROOT / "tests/coverage_allow"  # one <area>.txt per area: "Native reason
 # The open.mp includes plus the Pawn core libraries they build on.
 FILES = sorted({p.name for p in INCLUDES.glob("omp_*.inc")} |
                {"core.inc", "float.inc", "string.inc", "time.inc", "file.inc", "args.inc", "console.inc"})
-NATIVE = re.compile(r"^\s*native\s+(?:[A-Za-z_]+:)?([A-Za-z_][A-Za-z0-9_]*)\s*\(", re.M)
+NATIVE = re.compile(r"^\s*native\s+(?:[A-Za-z_][A-Za-z0-9_]*:)?([A-Za-z_][A-Za-z0-9_]*)\s*\(", re.M)
 CALL = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*\(")
 
 
