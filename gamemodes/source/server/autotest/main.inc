@@ -3,7 +3,7 @@
     *        Created by itsneufox
 
     ?        Description:
-             /runautotest (admins) runs the NPC/vehicle/object/actor self-test
+             /runautotest runs the NPC/vehicle/object/actor self-test
              in api.inc and tells the admin the result. CI runs the same test
              through tests.inc.
 */
@@ -60,7 +60,6 @@ hook OnGameModeExit()
 // ==============================================================================================================================================================
 // Commands
 // ==============================================================================================================================================================
-flags:runautotest(ADMIN_LEVEL_ADMIN)
 CMD:runautotest(playerid, params[])
 {
     if (!Autotest_Start())

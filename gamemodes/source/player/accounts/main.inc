@@ -107,9 +107,9 @@ hook OnPlayerLogin(playerid, bool:is_new_account)
     {
         SendSuccessMessage(playerid, "Account created. Welcome to " SERVER_NAME "!");
 
-        if (Player_GetAdminLevel(playerid) == ADMIN_LEVEL_OWNER)
+        if (Player_IsAdmin(playerid))
         {
-            SendAdminMessage(playerid, "You're the first account on this server, so you're the owner. Try /acmds.");
+            SendAdminMessage(playerid, "You're the first account on this server, so you're admin. Try /acmds.");
         }
     }
     else

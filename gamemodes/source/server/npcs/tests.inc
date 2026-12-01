@@ -64,9 +64,9 @@ static const Npc_TestLevels[] = {
         ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE,
         ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE,
         ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE,
-        ADMIN_LEVEL_MODERATOR, ADMIN_LEVEL_MODERATOR, ADMIN_LEVEL_MODERATOR, ADMIN_LEVEL_NONE,
-        ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_MODERATOR, ADMIN_LEVEL_MODERATOR,
-        ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_MODERATOR,
+        ADMIN_LEVEL_ADMIN, ADMIN_LEVEL_ADMIN, ADMIN_LEVEL_ADMIN, ADMIN_LEVEL_NONE,
+        ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_ADMIN, ADMIN_LEVEL_ADMIN,
+        ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_ADMIN,
         ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE,
         ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE,
         ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE,
@@ -226,7 +226,7 @@ public Npc_Test_Run()
     valstr(id_text, foreign);
     Test_Command("claimnpc", id_text, player);
     Test_Check(Npc_GetTracked(player) == second, "npcs: players can't claim NPCs from other scripts");
-    Player_SetAdminLevel(player, ADMIN_LEVEL_MODERATOR);
+    Player_SetAdminLevel(player, ADMIN_LEVEL_ADMIN);
     Test_Command("claimnpc", id_text, player);
     Test_Check(Npc_GetTracked(player) == foreign && Npc_GetOwner(foreign) == player, "npcs: moderators can claim them");
     pawn_call_public("OnPlaygroundCleanup", "d", player);

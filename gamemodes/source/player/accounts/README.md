@@ -6,14 +6,14 @@ Registration, login, password changes and saving.
 
 - `api.inc`: sessions, bcrypt helpers, `OnPlayerLogin`, `/changepassword` flow, `Account_LoadData`, `Account_Save`.
 - `player_login.inc`: password dialog, attempts, `Account_FinishLogin`.
-- `player_register.inc`: choose a password, create the account, make the first account owner.
+- `player_register.inc`: choose a password, create the account, make the first account admin.
 - `main.inc`: `accounts` table, connect, disconnect and welcome hooks, autosave, saving on shutdown, the chat block, `Account_OnPlayerJoin`.
 
 ## Runtime Flow
 
 1. **Connect**: `Account_OnPlayerJoin` runs in its own "thread" (`pawn_call_public`) and looks the name up.
 2. **Existing name**: up to `MAX_LOGIN_ATTEMPTS` password dialogs, each checked with bcrypt.
-3. **New name**: the player chooses a password, it's hashed with bcrypt and the row is inserted. Account ID 1 becomes `ADMIN_LEVEL_OWNER`.
+3. **New name**: the player chooses a password, it's hashed with bcrypt and the row is inserted. Account ID 1 becomes `ADMIN_LEVEL_ADMIN`.
 4. **Both**: `Account_FinishLogin` loads the row into player data and calls `OnPlayerLogin(playerid, is_new_account)`.
 5. **Saving**: `Account_Save` writes everything back when the player leaves, every 5 minutes (`ACCOUNT_AUTOSAVE_MS`), and when the server stops.
 

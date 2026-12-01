@@ -24,7 +24,7 @@ The network component is omitted, so no game port is opened.
 The separate SQL suite requires `mariadb-install-db` and `mariadbd`. It extracts
 the schema and query templates from the production source, then uses MariaDB
 bootstrap mode with networking disabled. A temporary database checks generated
-registrations, owner promotion, account saves, password updates, account/name
+registrations, first-admin promotion, account saves, password updates, account/name
 lookups, last-login timestamps, and complete data round trips. It also verifies
 unique-name and column-length constraints and checks that its assertion table
 rejects false assertions. Bootstrap mode does not test the MySQL plugin's wire
@@ -69,7 +69,7 @@ refused before login, RCON bypass).
 NPCs are real in the test server (only players are simulated), so:
 
 - `server/npcs/tests.inc` makes real NPCs for simulated players 1 and 2 and
-  checks creating, replacing, claiming (ownership and moderator rules), patrol
+  checks creating, replacing, claiming (ownership and admin rules), patrol
   paths, recordings (only names under `npcmodes/recordings/`), vehicles,
   cleanup on `/cleanup` and on disconnect, a full server, and every NPC
   command's documented invalid-ID behaviour. Then every NPC command (about 160)
@@ -145,7 +145,7 @@ these suites does not establish that the remaining integrations are bug-free.
 The Windows compiler, server and plugins were not executed on this Linux host.
 
 On a host with networking available, use a disposable database and two clients to
-verify schema creation, registration and first-owner persistence, concurrent
+verify schema creation, registration and first-admin persistence, concurrent
 registration, login/reconnect, password changes, autosave, shutdown saves and a
 gamemode restart. Stop MySQL while players are connected and check that the
 heartbeat locks the server and denies unlock. Reconnect after restarting the

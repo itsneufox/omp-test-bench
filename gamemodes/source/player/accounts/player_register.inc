@@ -4,7 +4,7 @@
 
     ?        Description:
              Asks a new player to choose a password, creates their account,
-             then logs them in. The first account ever made becomes the owner.
+             then logs them in. The first account ever made becomes admin.
 */
 // ==============================================================================================================================================================
 //
@@ -78,11 +78,11 @@ stock Account_RunRegister(const playerid, const session)
     new const account_id = cache_insert_id();
     cache_delete(result);
 
-    // Nobody has admin on a fresh server, so the very first account gets owner.
+    // Nobody has admin on a fresh server, so the very first account gets admin.
     // Do this even if the registrant disconnected while the INSERT was running.
     if (account_id == 1)
     {
-        mysql_format(Database_GetHandle(), query, sizeof(query), "UPDATE `accounts` SET `admin` = %d WHERE `id` = 1", ADMIN_LEVEL_OWNER);
+        mysql_format(Database_GetHandle(), query, sizeof(query), "UPDATE `accounts` SET `admin` = %d WHERE `id` = 1", ADMIN_LEVEL_ADMIN);
         Database_Execute(query);
     }
 

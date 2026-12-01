@@ -88,12 +88,12 @@ CMD:claimnpc(playerid, params[])
         return SendInfoMessage(playerid, "You're already debugging NPC %d.", npcid);
 
     // NPCs made by other scripts (the trains, the autotest) are for moderators.
-    if (!Npc_IsPlaygroundNPC(npcid) && !Player_IsAdmin(playerid, ADMIN_LEVEL_MODERATOR))
+    if (!Npc_IsPlaygroundNPC(npcid) && !Player_IsAdmin(playerid, ADMIN_LEVEL_ADMIN))
         return SendErrorMessage(playerid, "That NPC isn't from the playground. Only moderators can claim it.");
 
     // Someone else's NPC can't be taken while they're online.
     new const owner = Npc_GetOwner(npcid);
-    if (owner != INVALID_PLAYER_ID && owner != playerid && IsPlayerConnected(owner) && !Player_IsAdmin(playerid, ADMIN_LEVEL_MODERATOR))
+    if (owner != INVALID_PLAYER_ID && owner != playerid && IsPlayerConnected(owner) && !Player_IsAdmin(playerid, ADMIN_LEVEL_ADMIN))
         return SendErrorMessage(playerid, "NPC %d belongs to %s.", npcid, ReturnPlayerName(owner));
 
     Npc_DestroyTracked(playerid);

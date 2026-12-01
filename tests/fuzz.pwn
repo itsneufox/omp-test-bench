@@ -105,7 +105,7 @@ stock Test_CheckCommand(const command[], const level)
     new const old_level = Player_GetAdminLevel(0);
     new const bool:old_logged_in = Player_IsLoggedIn(0);
     Player_SetLoggedIn(0, true);
-    for (new player_level; player_level <= ADMIN_LEVEL_OWNER; player_level++)
+    for (new player_level; player_level <= ADMIN_LEVEL_ADMIN; player_level++)
     {
         Player_SetAdminLevel(0, player_level);
         format(description, sizeof(description), "/%s allowed only from level %d", name, level);

@@ -10,6 +10,8 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+CONSTANTS = ROOT / "gamemodes/source/server/misc/constants.inc"
+ADMIN_LEVEL = int(re.search(r"#define\s+ADMIN_LEVEL_ADMIN\s+\((\d+)\)", CONSTANTS.read_text())[1])
 ACCOUNTS = ROOT / "gamemodes/source/player/accounts"
 LITERAL = r'"(?:\\[\s\S]|[^"\\])*"'
 
@@ -78,8 +80,8 @@ def main():
                 f"p{account_id:06x}" + "".join(rng.choice("abCD09_%'\\[]") for _ in range(rng.randrange(18))))
         statements.append(render(insert, name, password_hash, 5000, 60) + ";")
         if account_id == 1:
-            statements.append(render(promote, 3) + ";")
-            statements.append("INSERT INTO assertions SELECT (SELECT admin FROM accounts WHERE id=1)=3;")
+            statements.append(render(promote, ADMIN_LEVEL) + ";")
+            statements.append(f"INSERT INTO assertions SELECT (SELECT admin FROM accounts WHERE id=1)={ADMIN_LEVEL};")
             assertions += 1
         admin = rng.randrange(4)
         money, score = (rng.choice([-2147483648, 2147483647, rng.randint(-2147483648, 2147483647)]) for _ in range(2))

@@ -9,7 +9,7 @@
 #include <pp_hooks>
 hook OnTestBench()
 {
-    Test_CheckCommand("runautotest", ADMIN_LEVEL_ADMIN);
+    Test_CheckCommand("runautotest", ADMIN_LEVEL_NONE);
 
     Test_Check(!Autotest_IsRunning(), "autotest: not running before the test");
     Test_Check(Autotest_Start(), "autotest: starts");

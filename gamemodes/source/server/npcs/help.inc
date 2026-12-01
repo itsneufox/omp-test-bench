@@ -22,7 +22,7 @@ static const NpcHelp_Page1[] =
 /destroynpc\tDestroy your NPC\n\
 /respawnnpc\tRespawn your NPC\n\
 /npckill\tKill your NPC\n\
-/claimnpc [id]\tControl another NPC (moderators: any NPC)\n\
+/claimnpc [id]\tControl another NPC (admins: any NPC)\n\
 /countnpcs\tHow many NPCs the server has\n\
 /playgroundstatus\tIDs of everything you own\n\
 /cleanup\tDestroy everything you own\n\
@@ -84,13 +84,13 @@ static const NpcHelp_Page4[] =
 /startplayback [name]\tPlay npcmodes/recordings/[name].rec\n\
 /startplaybackex [recordid]\tPlay a loaded recording\n\
 /pauseplayback [1 or 0] /stopplayback\tPause, resume / stop\n\
-/npcloadrecord [name]\tLoad a recording (moderators)\n\
-/npcunloadrecord [recordid]\tUnload one (moderators)\n\
-/npcunloadallrecords\tUnload all (moderators)\n\
-/npcopennode [id] /npcclosenode [id]\tOpen / close a node (moderators)\n\
+/npcloadrecord [name]\tLoad a recording (admins)\n\
+/npcunloadrecord [recordid]\tUnload one (admins)\n\
+/npcunloadallrecords\tUnload all (admins)\n\
+/npcopennode [id] /npcclosenode [id]\tOpen / close a node (admins)\n\
 /npcplaynode [id]\tFollow a navigation node\n\
 /npcpausenode /npcresumenode /npcstopnode\tPause / resume / stop it\n\
-/npcsetnodepoint [node] [point]\tSet a node's point (moderators)\n\
+/npcsetnodepoint [node] [point]\tSet a node's point (admins)\n\
 /npcchangenode [node] [link]\tSwitch to another node\n\
 /npcupdatenodepoint [point]\tUpdate the node point";
 

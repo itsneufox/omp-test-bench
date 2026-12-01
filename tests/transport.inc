@@ -103,7 +103,7 @@ stock TestDb_Query(MySQL:handle, const query[], const callback[] = "", const spe
     strcopy(TestDb_Callback[slot], callback);
     strcopy(TestDb_LastQuery, query);
     TestDb_Queries++;
-    if (!strcmp(query, "UPDATE `accounts` SET `admin` = 3 WHERE `id` = 1")) TestDb_Promotions++;
+    if (!strcmp(query, "UPDATE `accounts` SET `admin` = 1 WHERE `id` = 1")) TestDb_Promotions++;
     if (strfind(query, "SET `password`") != -1) TestDb_PasswordWrites++;
     TestDb_Unprocessed++;
     SetTimerEx("TestDb_Dispatch", 5, false, "d", slot);

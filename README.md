@@ -19,7 +19,7 @@ cp mysql.ini.example mysql.ini   # defaults: root@127.0.0.1, no password
 ./omp-server                     # or omp-server.exe
 ```
 
-The first registered account becomes owner (level 3). The server stays locked (passworded) until startup finishes and relocks if MySQL drops.
+The first registered account becomes admin. The server stays locked (passworded) until startup finishes and relocks if MySQL drops.
 
 ## Layout
 
@@ -68,14 +68,15 @@ Each module has a `README.md` with its API.
 
 ## Commands
 
+Two levels: everyone (0) and admin (1). It's a test server, so only moderation and server-wide NPC state are admin-only.
+
 | Level | Commands |
 |-------|----------|
 | 0 | `/help` `/stats` `/pm` `/time` `/kill` `/skin` `/pos` `/changepassword` `/v` `/myvehicles` `/dv` |
+| 0 (testing) | `/goto` `/gethere` `/heal` `/givemoney` `/setmoney` `/settime` `/runautotest` |
 | 0 (playground) | `/npchelp` (~150 NPC commands), `/worldhelp`, `/spawnvehicles`, `/createobject`, `/createactor`, `/playgroundstatus`, `/cleanup` |
 | 0 (shell game) | `/table [0-7]`, `/table0`–`/table7`, `/shell`, `/left`, `/centre` `/center`, `/right`, `/shellstop`, `/shellstatus`, `/togglelog` |
-| 1 | `/acmds` `/goto` `/gethere` `/heal` `/kick` `/announce` `/npcloadrecord` `/npcunloadrecord` `/npcunloadallrecords` `/npcopennode` `/npcclosenode` `/npcsetnodepoint`, `/claimnpc` on any NPC |
-| 2 | `/ban` `/givemoney` `/setmoney` `/settime` `/runautotest` |
-| 3 | `/setadmin` `/lockserver` `/unlockserver` |
+| 1 | `/acmds` `/kick` `/ban` `/announce` `/setadmin` `/lockserver` `/unlockserver` `/npcloadrecord` `/npcunloadrecord` `/npcunloadallrecords` `/npcopennode` `/npcclosenode` `/npcsetnodepoint`, `/claimnpc` on any NPC |
 
 All commands require login (`player/commands/gate.inc`). RCON admins bypass levels. Playground resources are per-player and freed on disconnect. NPCs use player slots: `max_bots` in `config.json` (20), the trains take 5.
 

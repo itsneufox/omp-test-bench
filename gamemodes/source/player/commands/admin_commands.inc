@@ -3,102 +3,32 @@
     *        Created by itsneufox
 
     ?        Description:
-             Commands for staff. The flags: line above each one sets the
-             minimum admin level (checked in gate.inc).
-
-             Levels: 1 moderator, 2 admin, 3 owner (misc/constants.inc).
+             Commands for admins: only the ones that could ruin the server
+             for everyone else. Everything else is open (player_commands.inc).
+             The flags: line sets the level, checked in gate.inc.
 */
 // ==============================================================================================================================================================
 // Help
 // ==============================================================================================================================================================
-flags:acmds(ADMIN_LEVEL_MODERATOR)
+flags:acmds(ADMIN_LEVEL_ADMIN)
 CMD:acmds(playerid, params[])
 {
     ShowAsyncDialog(playerid, DIALOG_STYLE_MSGBOX, "Admin commands",
-        EMBED_YELLOW "Moderator (1)\n" EMBED_WHITE "\
-        /goto [player]  /gethere [player]  /heal [player]\n\
-        /kick [player] [reason]  /announce [text]\n\n" EMBED_YELLOW "Admin (2)\n" EMBED_WHITE "\
-        /ban [player] [reason]  /givemoney [player] [amount]\n\
-        /setmoney [player] [amount]  /settime [hour]\n\n" EMBED_YELLOW "Owner (3)\n" EMBED_WHITE "\
-        /setadmin [player] [level]\n\
-        /lockserver [reason]  /unlockserver",
+        EMBED_YELLOW "Moderation\n" EMBED_WHITE "\
+        /kick [player] [reason]  /ban [player] [reason]\n\
+        /announce [text]  /setadmin [player] [0-1]\n\
+        /lockserver [reason]  /unlockserver\n\n" EMBED_YELLOW "Server-wide NPC commands\n" EMBED_WHITE "\
+        /npcloadrecord  /npcunloadrecord  /npcunloadallrecords\n\
+        /npcopennode  /npcclosenode  /npcsetnodepoint  /claimnpc (any NPC)",
         "Close"
     );
     return 1;
 }
 
 // ==============================================================================================================================================================
-// Moderator
+// Moderation
 // ==============================================================================================================================================================
-flags:goto(ADMIN_LEVEL_MODERATOR)
-CMD:goto(playerid, params[])
-{
-    new targetid;
-    if (sscanf(params, "u", targetid))
-    {
-        return SendUsageMessage(playerid, "/goto [player]");
-    }
-
-    if (!Player_IsLoggedIn(targetid) || targetid == playerid)
-    {
-        return SendErrorMessage(playerid, "Invalid player.");
-    }
-
-    new Float:x, Float:y, Float:z;
-    GetPlayerPos(targetid, x, y, z);
-    SetPlayerInterior(playerid, GetPlayerInterior(targetid));
-    SetPlayerVirtualWorld(playerid, GetPlayerVirtualWorld(targetid));
-    SetPlayerPos(playerid, x + 1.0, y, z);
-
-    SendAdminMessage(playerid, "You teleported to %s.", ReturnPlayerName(targetid));
-    return 1;
-}
-
-flags:gethere(ADMIN_LEVEL_MODERATOR)
-CMD:gethere(playerid, params[])
-{
-    new targetid;
-    if (sscanf(params, "u", targetid))
-    {
-        return SendUsageMessage(playerid, "/gethere [player]");
-    }
-
-    if (!Player_IsLoggedIn(targetid) || targetid == playerid)
-    {
-        return SendErrorMessage(playerid, "Invalid player.");
-    }
-
-    new Float:x, Float:y, Float:z;
-    GetPlayerPos(playerid, x, y, z);
-    SetPlayerInterior(targetid, GetPlayerInterior(playerid));
-    SetPlayerVirtualWorld(targetid, GetPlayerVirtualWorld(playerid));
-    SetPlayerPos(targetid, x + 1.0, y, z);
-
-    SendAdminMessage(playerid, "You brought %s to you.", ReturnPlayerName(targetid));
-    SendAdminMessage(targetid, "%s teleported you.", ReturnPlayerName(playerid));
-    return 1;
-}
-
-flags:heal(ADMIN_LEVEL_MODERATOR)
-CMD:heal(playerid, params[])
-{
-    new targetid;
-    if (sscanf(params, "u", targetid))
-    {
-        return SendUsageMessage(playerid, "/heal [player]");
-    }
-
-    if (!Player_IsLoggedIn(targetid))
-    {
-        return SendErrorMessage(playerid, "Invalid player.");
-    }
-
-    SetPlayerHealth(targetid, 100.0);
-    SendAdminMessage(playerid, "You healed %s.", ReturnPlayerName(targetid));
-    return 1;
-}
-
-flags:kick(ADMIN_LEVEL_MODERATOR)
+flags:kick(ADMIN_LEVEL_ADMIN)
 CMD:kick(playerid, params[])
 {
     new targetid, reason[64];
@@ -122,7 +52,7 @@ CMD:kick(playerid, params[])
     return 1;
 }
 
-flags:announce(ADMIN_LEVEL_MODERATOR)
+flags:announce(ADMIN_LEVEL_ADMIN)
 CMD:announce(playerid, params[])
 {
     if (isnull(params))
@@ -134,9 +64,6 @@ CMD:announce(playerid, params[])
     return 1;
 }
 
-// ==============================================================================================================================================================
-// Admin
-// ==============================================================================================================================================================
 flags:ban(ADMIN_LEVEL_ADMIN)
 CMD:ban(playerid, params[])
 {
@@ -161,70 +88,13 @@ CMD:ban(playerid, params[])
     return 1;
 }
 
-flags:givemoney(ADMIN_LEVEL_ADMIN)
-CMD:givemoney(playerid, params[])
-{
-    new targetid, amount;
-    if (sscanf(params, "ui", targetid, amount))
-    {
-        return SendUsageMessage(playerid, "/givemoney [player] [amount]");
-    }
-
-    if (!Player_IsLoggedIn(targetid))
-    {
-        return SendErrorMessage(playerid, "Invalid player.");
-    }
-
-    if (!Player_GiveMoney(targetid, amount))
-    {
-        return SendErrorMessage(playerid, "That amount would exceed the money limit.");
-    }
-    SendAdminMessage(playerid, "You gave $%d to %s. They now have $%d.", amount, ReturnPlayerName(targetid), Player_GetMoney(targetid));
-    return 1;
-}
-
-flags:setmoney(ADMIN_LEVEL_ADMIN)
-CMD:setmoney(playerid, params[])
-{
-    new targetid, amount;
-    if (sscanf(params, "ui", targetid, amount))
-    {
-        return SendUsageMessage(playerid, "/setmoney [player] [amount]");
-    }
-
-    if (!Player_IsLoggedIn(targetid))
-    {
-        return SendErrorMessage(playerid, "Invalid player.");
-    }
-
-    Player_SetMoney(targetid, amount);
-    SendAdminMessage(playerid, "You set %s's money to $%d.", ReturnPlayerName(targetid), amount);
-    return 1;
-}
-
-flags:settime(ADMIN_LEVEL_ADMIN)
-CMD:settime(playerid, params[])
-{
-    new hour;
-    if (sscanf(params, "i", hour) || !Clock_SetTime(hour))
-    {
-        return SendUsageMessage(playerid, "/settime [hour 0-23]");
-    }
-
-    SendClientMessageToAll(COLOUR_YELLOW, "%s set the time to %02d:00.", ReturnPlayerName(playerid), hour);
-    return 1;
-}
-
-// ==============================================================================================================================================================
-// Owner
-// ==============================================================================================================================================================
-flags:setadmin(ADMIN_LEVEL_OWNER)
+flags:setadmin(ADMIN_LEVEL_ADMIN)
 CMD:setadmin(playerid, params[])
 {
     new targetid, level;
     if (sscanf(params, "ui", targetid, level))
     {
-        return SendUsageMessage(playerid, "/setadmin [player] [level 0-3]");
+        return SendUsageMessage(playerid, "/setadmin [player] [0-1]");
     }
 
     if (!Player_IsLoggedIn(targetid))
@@ -232,9 +102,9 @@ CMD:setadmin(playerid, params[])
         return SendErrorMessage(playerid, "Invalid player.");
     }
 
-    if (!(ADMIN_LEVEL_NONE <= level <= ADMIN_LEVEL_OWNER))
+    if (!(ADMIN_LEVEL_NONE <= level <= ADMIN_LEVEL_ADMIN))
     {
-        return SendErrorMessage(playerid, "Admin levels go from %d to %d.", ADMIN_LEVEL_NONE, ADMIN_LEVEL_OWNER);
+        return SendErrorMessage(playerid, "Admin level is %d (player) or %d (admin).", ADMIN_LEVEL_NONE, ADMIN_LEVEL_ADMIN);
     }
 
     Player_SetAdminLevel(targetid, level);
@@ -252,7 +122,7 @@ CMD:setadmin(playerid, params[])
     return 1;
 }
 
-flags:lockserver(ADMIN_LEVEL_OWNER)
+flags:lockserver(ADMIN_LEVEL_ADMIN)
 CMD:lockserver(playerid, params[])
 {
     if (isnull(params))
@@ -271,7 +141,7 @@ CMD:lockserver(playerid, params[])
     return 1;
 }
 
-flags:unlockserver(ADMIN_LEVEL_OWNER)
+flags:unlockserver(ADMIN_LEVEL_ADMIN)
 CMD:unlockserver(playerid, params[])
 {
     if (!Server_IsLocked())
