@@ -33,6 +33,7 @@ gamemodes/
     ├── server/             server-wide modules
     └── player/             per-player modules
 filterscripts/npc_trains.pwn  5 NPC-driven trains (side script)
+filterscripts/creator.pwn   Ultimate Creator map editor (side script, see creator.md)
 npcmodes/recordings/        NPC recordings (trains, /startplayback)
 components/
 ├── LINUX/default/          open.mp components (.so)
@@ -75,12 +76,13 @@ Two levels: everyone (0) and admin (1). It's a test server, so only moderation a
 | 0 | `/help` `/stats` `/pm` `/time` `/kill` `/skin` `/pos` `/changepassword` `/v` `/myvehicles` `/dv` |
 | 0 (testing) | `/goto` `/gethere` `/heal` `/givemoney` `/setmoney` `/settime` `/runautotest` |
 | 0 (playground) | `/npchelp` (~150 NPC commands), `/worldhelp`, `/spawnvehicles`, `/createobject`, `/createactor`, `/playgroundstatus`, `/cleanup` |
+| 0 (map editor) | `/edit` (or `/flymode`) enters and leaves Ultimate Creator; its other commands work inside it. Maps are kept in virtual world 9000 ([filterscripts/creator.md](filterscripts/creator.md)) |
 | 0 (shell game) | `/table [0-7]`, `/table0`–`/table7`, `/shell`, `/left`, `/centre` `/center`, `/right`, `/shellstop`, `/shellstatus`, `/togglelog` |
 | 1 | `/acmds` `/kick` `/ban` `/announce` `/setadmin` `/lockserver` `/unlockserver` `/npcloadrecord` `/npcunloadrecord` `/npcunloadallrecords` `/npcopennode` `/npcclosenode` `/npcsetnodepoint`, `/claimnpc` on any NPC |
 
 No global textdraws: `config.json` sets `"textdraw": {"global_limit": 0, "player_limit": 2304}` (the client's 2304 slots all go to player textdraws), so everything uses player textdraws.
 
-All commands require login (`player/commands/gate.inc`). RCON admins bypass levels. Playground resources are per-player and freed on disconnect. NPCs use player slots: `max_bots` in `config.json` (20), the trains take 5.
+All commands require login (`player/commands/gate.inc`); the map editor's commands are handled by the filterscript before the gate, but `/edit` needs a spawned player, so a login. RCON admins bypass levels. Playground resources are per-player and freed on disconnect. NPCs use player slots: `max_bots` in `config.json` (20), the trains take 5.
 
 ## Build
 
@@ -89,6 +91,8 @@ pawncc gamemodes/basescript.pwn -Dgamemodes \
   -igamemodes/source/dependencies -iqawno/include \
   '-;+' '-(+' '-d3' '-Z+'        # CI adds -E (warnings are errors)
 ```
+
+Filterscripts: `pawncc filterscripts/<name>.pwn -igamemodes/source/dependencies -iqawno/include -ofilterscripts/<name>.amx '-;+' '-(+' '-d3' '-Z+'` (the release zip has them compiled).
 
 ## Tests
 
@@ -128,10 +132,12 @@ journalctl -u testbench -f              # server console
 | [sscanf](https://github.com/Y-Less/sscanf) | 2.13.8 |
 | [Pawn.CMD](https://github.com/katursis/Pawn.CMD) | 3.4.0-omp |
 | [Streamer](https://github.com/samp-incognito/samp-streamer-plugin) | 2.9.6 |
+| [Ultimate Creator](https://github.com/NexiusTailer/Ultimate-Creator) (filterscript, AGPL-3.0, patched: [creator.md](filterscripts/creator.md)) | 1.4.6 |
+| [foreach](https://github.com/Open-GTO/foreach) (MPL-1.1) | 2.2.8 |
 | [neufox's shell game](https://github.com/itsneufox/neufox-s-shell-game) | |
 | pp_hooks, tdialogs, y_unique | |
 
-Local patches: `pp_hooks` (crashdetect startup warning), `tdialogs` (`%` in dialog input).
+Local patches: `pp_hooks` (crashdetect startup warning), `tdialogs` (`%` in dialog input), Ultimate Creator (open.mp includes, editor virtual world; listed in [creator.md](filterscripts/creator.md)).
 
 ## License
 

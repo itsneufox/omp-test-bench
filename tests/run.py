@@ -138,9 +138,11 @@ def main():
         if compile_result.returncode:
             return compile_result.returncode
         # Every filterscript must compile cleanly too, whether or not it's loaded.
+        # Filterscripts share the gamemode's third-party includes (streamer, foreach).
         for script in sorted((ROOT / "filterscripts").glob("*.pwn")):
             result = subprocess.run(
                 emulator + [str(ROOT / "qawno/pawncc"), str(script),
+                            "-i" + str(ROOT / "gamemodes/source/dependencies"),
                             "-i" + str(ROOT / "qawno/include"),
                             "-o" + str(work / "filterscripts" / (script.stem + ".amx")),
                             "-;+", "-(+", "-d3", "-Z+", "-E"],
@@ -203,6 +205,9 @@ def main():
                 "shell game tables created": re.search(r"\[SHELLGAME\] (\d+) of \1 tables created", output) is not None,
                 "train NPCs joined (filterscripts/npc_trains)": output.count("[npc:join] TrainDriver") >= 5
                     if "filterscripts/npc_trains" in side_scripts else True,
+                "map editor loaded (filterscripts/creator)": "Ultimate Creator v" in output
+                    and "[creator] editor virtual world:" in output
+                    if "filterscripts/creator" in side_scripts else True,
                 "query answers with build rules (server/build)": bool(rules)
                     and rules.get("build") == "dev" and "commit" in rules and "built" in rules,
                 "textdraw limits from config.json applied": "Using custom textdraw limits: global {0}, player {1}.".format(
