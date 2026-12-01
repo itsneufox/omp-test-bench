@@ -176,7 +176,13 @@ def main():
         switch_to(previous)
         sys.exit(0 if restart_and_check() else 1)
 
-    tag, url = latest_release()
+    try:
+        tag, url = latest_release()
+    except (OSError, RuntimeError, ValueError) as problem:
+        # GitHub down, rate limited, or a release still being published:
+        # the timer tries again in 2 minutes.
+        log(f"can't check for releases right now: {problem}")
+        return 0 if current_tag() else 1
     live = current_tag()
     force = "--force" in sys.argv
     if tag == live and not force:

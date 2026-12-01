@@ -10,6 +10,10 @@ dpkg --add-architecture i386
 apt-get update -q
 apt-get install -y -q mariadb-server unzip curl libc6:i386 libstdc++6:i386 libgcc-s1:i386 libatomic1:i386
 
+# MariaDB needs these to start, even if a previous install was removed by hand.
+mkdir -p /etc/mysql/conf.d /etc/mysql/mariadb.conf.d
+systemctl enable --now mariadb
+
 id omp >/dev/null 2>&1 || useradd --system --home /srv/testbench --shell /usr/sbin/nologin omp
 mkdir -p /srv/testbench/releases /srv/testbench/shared/scriptfiles /srv/testbench/shared/logs
 touch /srv/testbench/shared/log.txt
