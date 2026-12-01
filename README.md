@@ -18,6 +18,9 @@ Working on the code instead? Clone the repo and follow the [Quick start](#1-quic
 
 **What you get:**
 
+- **A playground**: every open.mp NPC native as a command (`/npchelp`), test vehicles, objects and actors (`/worldhelp`), a self-test (`/runautotest`) and trains driven by NPCs around San Andreas
+- **The shell game**: eight tables at Grove Street (`/table0`, `/shell`), betting your real account money
+
 - **Accounts**: players register and log in, passwords are stored safely (bcrypt), and progress is saved in MySQL
 - **Admins**: 3 levels; the first person to register becomes the owner
 - **Commands**: `/help`, `/pm`, `/v`, `/kick`, `/ban` and more
@@ -182,12 +185,19 @@ gamemodes/
     │   ├── operation/          locks the server while it starts or is broken
     │   ├── database/           MySQL connection
     │   ├── clock/              in-game time
-    │   └── vehicles/           personal vehicles (/v)
+    │   ├── vehicles/           personal vehicles (/v)
+    │   ├── world/              playground: test vehicles, object, actor, /cleanup
+    │   ├── npcs/               playground: every NPC native as a command
+    │   ├── shellgame/          the shell game tables, betting account money
+    │   └── autotest/           NPC/vehicle/object/actor self-test (/runautotest)
     └── player/                 <- systems for each player
         ├── variables/          everything we know about a player
         ├── accounts/           register, login, saving
         ├── spawns/             class selection and where players appear
-        └── commands/           every /command
+        └── commands/           the general /commands and the login check
+filterscripts/
+└── npc_trains.pwn              five trains driven by NPCs (loaded by config.json)
+npcmodes/recordings/            the recordings the trains (and /startplayback) play
 ```
 
 **A module** is one folder = one feature. Every module has the same files:
@@ -334,8 +344,10 @@ Don't start from nothing: copy [`gamemodes/source/_template/`](gamemodes/source/
 | Who | Commands |
 |-----|----------|
 | **Everyone** | `/help`, `/stats`, `/pm`, `/time`, `/kill`, `/skin`, `/pos`, `/changepassword`, `/v`, `/myvehicles`, `/dv` |
-| **Moderator (1)** | `/acmds`, `/goto`, `/gethere`, `/heal`, `/kick`, `/announce` |
-| **Admin (2)** | `/ban`, `/givemoney`, `/setmoney`, `/settime` |
+| **Everyone: playground** | `/npchelp` (about 150 NPC commands: `/createnpc`, `/aim`, `/npcmove`, `/setweapon`, `/checkhealth`...), `/worldhelp`, `/spawnvehicles`, `/createobject`, `/createactor`, `/playgroundstatus`, `/cleanup` |
+| **Everyone: shell game** | `/table [0-7]`, `/table0` ... `/table7`, `/shell`, `/left`, `/centre` (`/center`), `/right`, `/shellstop`, `/shellstatus`, `/togglelog` |
+| **Moderator (1)** | `/acmds`, `/goto`, `/gethere`, `/heal`, `/kick`, `/announce`, `/npcloadrecord`, `/npcunloadrecord`, `/npcunloadallrecords`, `/npcopennode`, `/npcclosenode`, `/npcsetnodepoint`, `/claimnpc` on any NPC |
+| **Admin (2)** | `/ban`, `/givemoney`, `/setmoney`, `/settime`, `/runautotest` |
 | **Owner (3)** | `/setadmin`, `/lockserver`, `/unlockserver` |
 
 A command looks like this:
@@ -451,7 +463,11 @@ binaries directly. See [TESTING.md](TESTING.md) for what the core tests cover.
 | [crashdetect](https://github.com/AmyrAhmady/samp-plugin-crashdetect) | 4.22 | `plugins/` |
 | [sscanf](https://github.com/Y-Less/sscanf) | 2.13.8 | `components/` |
 | [Pawn.CMD](https://github.com/katursis/Pawn.CMD) | 3.4.0-omp | `components/` |
+| [Streamer](https://github.com/samp-incognito/samp-streamer-plugin) | 2.9.6 | `plugins/`, `gamemodes/source/dependencies/streamer.inc` |
+| [neufox's shell game](https://github.com/itsneufox/neufox-s-shell-game) | | `gamemodes/source/dependencies/shellgame.inc` |
 | pp_hooks, tdialogs, y_unique | | `gamemodes/source/dependencies/` |
+
+NPCs take player slots: `max_bots` in `config.json` (20) is how many there can be at once. The trains use 5.
 
 Two small fixes were made to the bundled libraries: `pp_hooks` no longer makes crashdetect complain at startup, and `tdialogs` no longer breaks when a player types `%` in a dialog.
 
