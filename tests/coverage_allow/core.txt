@@ -1,0 +1,6 @@
+argcount crashes the server (segfault in Pawn.so, open.mp 1.6.7.3218) when called
+argindex crashes the server (segfault in Pawn.so, open.mp 1.6.7.3218) when called
+argstr crashes the server (segfault in Pawn.so, open.mp 1.6.7.3218) when called
+argvalue crashes the server (segfault in Pawn.so, open.mp 1.6.7.3218) when called
+strformat deprecated real native (not an alias): calling it is compile warning 234, an error under -E; format is tested instead
+GameModeExit ends the gamemode, which stops the test run
