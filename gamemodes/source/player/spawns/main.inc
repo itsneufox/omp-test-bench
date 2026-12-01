@@ -3,8 +3,9 @@
     *        Created by itsneufox
 
     ?        Description:
-             Skips GTA's class selection, spawns players once they log in and
-             sends them to a random spawn point after they die.
+             GTA's class selection: players pick a skin (shown behind the
+             login dialog), log in, then press Spawn. Sends them to a random
+             spawn point after they die.
 */
 // ==============================================================================================================================================================
 #include "source/player/spawns/api"
@@ -15,28 +16,53 @@
 // instead of vetoing the spawn request.
 public OnPlayerRequestSpawn(playerid)
 {
-    return Player_IsLoggedIn(playerid);
+    if (!Player_IsLoggedIn(playerid))
+    {
+        SendErrorMessage(playerid, "Log in first, then press Spawn.");
+        return 0;
+    }
+
+    // The skin they picked becomes their skin (saved to their account).
+    new const skin = Spawn_GetClassSkin(Spawn_GetViewedClass(playerid));
+    if (skin != -1)
+    {
+        Player_SetSkin(playerid, skin);
+    }
+    Spawn_PrepareSpawn(playerid);
+    return 1;
 }
 
 // ==============================================================================================================================================================
 // Hooks
 // ==============================================================================================================================================================
+hook OnGameModeInit()
+{
+    Spawn_AddClasses();
+    return 0;
+}
+
+hook OnPlayerConnect(playerid)
+{
+    Spawn_SetViewedClass(playerid, -1);
+    return 0;
+}
+
+// Called every time the player looks at another class (and when class
+// selection first appears, which is also when the login dialog shows).
 hook OnPlayerRequestClass(playerid, classid)
 {
-    #pragma unused classid
-
-    // Not logged in yet: hide the class selection screen behind the login view.
-    if (!Player_IsLoggedIn(playerid))
-    {
-        Spawn_ShowLoginScreen(playerid);
-    }
+    Spawn_SetViewedClass(playerid, classid);
+    Spawn_ShowClassPreview(playerid);
     return 0;
 }
 
 hook OnPlayerLogin(playerid, bool:is_new_account)
 {
     #pragma unused is_new_account
-    Spawn_Player(playerid);
+
+    // They're still in class selection: let them pick a skin and spawn.
+    Spawn_ReturnToClassSelection(playerid);
+    SendInfoMessage(playerid, "Pick a skin with the arrows, then press Spawn.");
     return 0;
 }
 

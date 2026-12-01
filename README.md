@@ -155,6 +155,17 @@ Go somewhere in game and type `/pos`. Copy the numbers it prints into `Spawn_Poi
 { 1642.0815, -2335.2656, 13.5469, 0.0 }, // My new spawn
 ```
 
+### Add a skin to class selection
+
+Before spawning, players pick a skin in GTA's class selection (it's shown behind the login dialog, and they press **Spawn** after logging in). The skins are listed in `Spawn_Classes` in `gamemodes/source/player/spawns/api.inc`. Add a line with a skin ID (0-311, except 74):
+
+```pawn
+    170, // Worker
+    287  // Army (my new class)
+```
+
+Compile and restart. The skin they pick is saved to their account.
+
 ---
 
 ## 3. How the code is organised
@@ -175,7 +186,7 @@ gamemodes/
     └── player/                 <- systems for each player
         ├── variables/          everything we know about a player
         ├── accounts/           register, login, saving
-        ├── spawns/             where players appear
+        ├── spawns/             class selection and where players appear
         └── commands/           every /command
 ```
 
