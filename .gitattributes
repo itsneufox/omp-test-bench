@@ -13,6 +13,7 @@
 *.dll  binary
 *.exe  binary
 *.pdb  binary
+*.rec  binary
 omp-server binary
 qawno/pawncc binary
 qawno/pawndisasm binary
