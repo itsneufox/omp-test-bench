@@ -1,0 +1,21 @@
+[Unit]
+Description=neufox's OMP Test Bench (open.mp server)
+After=network-online.target mariadb.service
+Wants=network-online.target mariadb.service
+
+[Service]
+User=omp
+Group=omp
+WorkingDirectory=/srv/testbench/current
+ExecStart=/srv/testbench/current/omp-server
+Restart=always
+RestartSec=5
+# The server only needs its own folder.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/srv/testbench
+
+[Install]
+WantedBy=multi-user.target

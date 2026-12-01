@@ -4,6 +4,8 @@
 
 Community test server for open.mp: accounts, class selection, an NPC playground exposing every NPC native as a command, NPC-driven trains, and the shell game. Modules are added by pull request; CI compiles with warnings as errors and runs the runtime, SQL and boot tests on every PR. Nothing merges red.
 
+**Live server:** `57.128.171.112:7777`, always running the latest release from `main` (check the `build` rule in the server browser).
+
 ## Run
 
 **Release zip** (precompiled): grab `neufoxs-omp-test-bench.zip` from the [latest release](../../releases/latest). Rebuilt on every green push to `main`.
@@ -35,11 +37,12 @@ npcmodes/recordings/        NPC recordings (trains, /startplayback)
 components/
 ├── LINUX/default/          open.mp components (.so)
 ├── LINUX/*.so              third-party components (sscanf, Pawn.CMD)
-├── WINDOWS/DEFAULT/        open.mp components (.dll)
+├── WINDOWS/default/        open.mp components (.dll)
 └── WINDOWS/*.dll           third-party components
 plugins/                    legacy plugins (.so + .dll)
 qawno/                      Pawn compiler + open.mp includes
 tests/                      test harness, lint, SQL suite
+deploy/                     VPS setup + auto-updater
 ```
 
 ## Modules
@@ -47,6 +50,7 @@ tests/                      test harness, lint, SQL suite
 | Module | What it does |
 |--------|--------------|
 | `server/misc` | constants, colours, message helpers |
+| `server/build` | build tag, commit and date as query rules (`build`, `commit`, `built`) |
 | `server/operation` | startup/outage lock, `OnServerReady` |
 | `server/database` | MySQL connection, `Database_Query` / `Database_Execute` |
 | `server/clock` | in-game time |
@@ -97,6 +101,16 @@ Needs 32-bit libs (`libc6:i386 libstdc++6:i386 libatomic1:i386`) or `--qemu`. De
 ## CI
 
 Every PR: lint → runtime (seeds 723104, 42, per-run random) · smoke · SQL · Windows compile → `All checks passed` (the required check). Green pushes to `main` publish a release.
+
+## Deploy
+
+The live server pulls releases; GitHub has no access to it. `deploy/testbench-update` (systemd timer, every 2 min) installs a new release into `/srv/testbench/releases/<tag>`, switches `current`, restarts `testbench.service` and waits for `Startup complete`. A build that doesn't boot is rolled back and skipped until a newer one. Server data (`mysql.ini`, `scriptfiles/`, logs, bans, `config.local.json` overrides) lives in `/srv/testbench/shared`.
+
+```sh
+sudo sh deploy/setup.sh                 # one time: MariaDB, 32-bit libs, user, DB, firewall, first install
+sudo testbench-update --rollback        # back to the previous release
+journalctl -u testbench -f              # server console
+```
 
 ## Bundled
 

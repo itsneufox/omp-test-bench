@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""Install the latest GitHub release of the test bench and restart the server.
+
+Run by testbench-update.timer. Pulls only from public GitHub releases, so the
+VPS needs no credentials and GitHub needs no access to the VPS.
+
+Layout (BASE=/srv/testbench):
+  releases/<tag>/   unpacked release zips (last KEEP kept)
+  current           symlink to the live release
+  shared/           server data that survives updates: mysql.ini,
+                    scriptfiles/, logs/, log.txt, bans.json, config.local.json
+
+  testbench-update            install the latest release if it's new
+  testbench-update --force    reinstall the latest release
+  testbench-update --rollback switch back to the previous release
+"""
+import json
+import os
+from pathlib import Path
+import pwd
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+
+REPO = "itsneufox/omp-test-bench"
+ASSET = "neufoxs-omp-test-bench.zip"
+BASE = Path("/srv/testbench")
+RELEASES = BASE / "releases"
+SHARED = BASE / "shared"
+CURRENT = BASE / "current"
+FAILED = BASE / "failed-tag"  # a release that didn't boot; skipped until a newer one
+SERVICE = "testbench"
+USER = "omp"
+KEEP = 3
+READY = "[SERVER] Startup complete, players can join."
+BOOT_TIMEOUT = 90
+# Files and folders that belong to the server, not to a release.
+SHARED_ITEMS = ["mysql.ini", "scriptfiles", "logs", "log.txt", "bans.json"]
+
+
+def log(message):
+    print(f"[testbench-update] {message}", flush=True)
+
+
+def latest_release():
+    request = urllib.request.Request(
+        f"https://api.github.com/repos/{REPO}/releases/latest",
+        headers={"Accept": "application/vnd.github+json", "User-Agent": "testbench-update"})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        release = json.load(response)
+    for asset in release.get("assets", []):
+        if asset["name"] == ASSET:
+            return release["tag_name"], asset["browser_download_url"]
+    raise RuntimeError(f"latest release {release.get('tag_name')} has no {ASSET}")
+
+
+def current_tag():
+    return CURRENT.resolve().name if CURRENT.is_symlink() else None
+
+
+def merge(base, override):
+    for key, value in override.items():
+        if isinstance(value, dict) and isinstance(base.get(key), dict):
+            merge(base[key], value)
+        else:
+            base[key] = value
+    return base
+
+
+def chown_tree(path, uid, gid):
+    os.lchown(path, uid, gid)
+    for root, dirs, files in os.walk(path):
+        for name in dirs + files:
+            os.lchown(os.path.join(root, name), uid, gid)
+
+
+def install(tag, url):
+    target = RELEASES / tag
+    with tempfile.TemporaryDirectory(dir=BASE) as work:
+        archive = Path(work) / ASSET
+        log(f"downloading {tag}")
+        urllib.request.urlretrieve(url, archive)
+        # The unzip tool keeps the executable bits (Python's zipfile doesn't).
+        subprocess.run(["unzip", "-q", str(archive), "-d", work], check=True)
+        unpacked = Path(work) / "neufoxs-omp-test-bench"
+        if not (unpacked / "omp-server").is_file() or not (unpacked / "gamemodes/basescript.amx").is_file():
+            raise RuntimeError("release zip is missing omp-server or the compiled gamemode")
+        if target.exists():
+            shutil.rmtree(target)
+        unpacked.rename(target)
+
+    # Point the release at the server's own data.
+    for name in SHARED_ITEMS:
+        shipped = target / name
+        if shipped.is_dir() and not shipped.is_symlink():
+            # Seed shared/ with any new files the release ships, never overwrite.
+            for item in shipped.rglob("*"):
+                destination = SHARED / name / item.relative_to(shipped)
+                if item.is_dir():
+                    destination.mkdir(parents=True, exist_ok=True)
+                elif not destination.exists():
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(item, destination)
+            shutil.rmtree(shipped)
+        elif shipped.exists() or shipped.is_symlink():
+            shipped.unlink()
+        shipped.symlink_to(SHARED / name)
+
+    # The repo's config.json plus this server's overrides (RCON password, ...).
+    config = json.loads((target / "config.json").read_text())
+    local = SHARED / "config.local.json"
+    if local.exists():
+        merge(config, json.loads(local.read_text()))
+    (target / "config.json").write_text(json.dumps(config, indent=4) + "\n")
+    os.chmod(target / "config.json", 0o640)
+
+    account = pwd.getpwnam(USER)
+    chown_tree(target, account.pw_uid, account.pw_gid)
+    return target
+
+
+def switch_to(target):
+    link = BASE / "current.new"
+    if link.is_symlink() or link.exists():
+        link.unlink()
+    link.symlink_to(target)
+    link.replace(CURRENT)  # atomic
+
+
+def restart_and_check():
+    started = time.strftime("%Y-%m-%d %H:%M:%S")
+    subprocess.run(["systemctl", "restart", SERVICE], check=True)
+    deadline = time.monotonic() + BOOT_TIMEOUT
+    while time.monotonic() < deadline:
+        time.sleep(3)
+        output = subprocess.run(["journalctl", "-u", SERVICE, "--since", started, "--no-pager", "-o", "cat"],
+                                capture_output=True, text=True).stdout
+        if "Run time error" in output or "Failed to load" in output:
+            log("boot failed:\n" + output[-3000:])
+            return False
+        if READY in output:
+            return True
+        if subprocess.run(["systemctl", "is-active", "--quiet", SERVICE]).returncode != 0:
+            log("service stopped while booting:\n" + output[-3000:])
+            return False
+    log(f"no '{READY}' within {BOOT_TIMEOUT}s")
+    return False
+
+
+def prune():
+    live = CURRENT.resolve()
+    releases = sorted((p for p in RELEASES.iterdir() if p.is_dir()), key=lambda p: p.stat().st_mtime, reverse=True)
+    for old in releases[KEEP:]:
+        if old != live:
+            shutil.rmtree(old)
+
+
+def previous_release():
+    live = CURRENT.resolve() if CURRENT.is_symlink() else None
+    releases = sorted((p for p in RELEASES.iterdir() if p.is_dir() and p != live),
+                      key=lambda p: p.stat().st_mtime, reverse=True)
+    return releases[0] if releases else None
+
+
+def main():
+    if os.geteuid() != 0:
+        sys.exit("run as root")
+    if "--rollback" in sys.argv:
+        previous = previous_release()
+        if not previous:
+            sys.exit("no previous release to roll back to")
+        log(f"rolling back to {previous.name}")
+        switch_to(previous)
+        sys.exit(0 if restart_and_check() else 1)
+
+    tag, url = latest_release()
+    live = current_tag()
+    force = "--force" in sys.argv
+    if tag == live and not force:
+        return 0
+    if not force and FAILED.exists() and FAILED.read_text().strip() == tag:
+        return 0  # already failed once; wait for a newer release (or --force)
+    log(f"installing {tag} (live: {live or 'none'})")
+    target = install(tag, url)
+    previous = CURRENT.resolve() if CURRENT.is_symlink() else None
+    switch_to(target)
+    if restart_and_check():
+        log(f"{tag} is live")
+        FAILED.unlink(missing_ok=True)
+        prune()
+        return 0
+    FAILED.write_text(tag + "\n")
+    if previous and previous != target:
+        log(f"{tag} failed to boot, rolling back to {previous.name}")
+        switch_to(previous)
+        restart_and_check()
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -44,6 +44,7 @@
 // Core (everything below may use these)
 // ==============================================================================================================================================================
 #include "source/server/misc/main"
+#include "source/server/build/main"     // Build info as query rules
 #include "source/server/operation/main" // Locks the server until startup finishes
 #include "source/server/database/main"  // Before anything that queries MySQL
 #include "source/player/variables/main"

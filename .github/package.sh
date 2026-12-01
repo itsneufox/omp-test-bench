@@ -11,10 +11,18 @@ stage="dist/$name"
 rm -rf dist
 mkdir -p "$stage"
 
+# Build info for the query rules (server/build). Only release builds get one.
+mkdir -p dist/build_info
+short=$(printf '%.7s' "$commit")
+built=$(date -u '+%Y-%m-%d %H:%M UTC')
+printf '#define BUILD_TAG "%s"\n#define BUILD_COMMIT "%s"\n#define BUILD_DATE "%s"\n' \
+    "$version" "$short" "$built" > dist/build_info/build_info.inc
+
 # Compile with warnings as errors, straight into the staging folder.
 mkdir -p "$stage/gamemodes"
 LD_LIBRARY_PATH="$PWD/qawno" ./qawno/pawncc "$PWD/gamemodes/basescript.pwn" \
     -Dgamemodes \
+    -i"$PWD/dist/build_info" \
     -i"$PWD/gamemodes/source/dependencies" \
     -i"$PWD/qawno/include" \
     -o"$PWD/$stage/gamemodes/basescript.amx" \
@@ -31,7 +39,7 @@ for script in filterscripts/*.pwn; do
 done
 
 # Everything tracked in git except development-only files.
-git ls-files -z | tr '\0' '\n' | grep -v -E '^(\.github/|tests/|\.vscode/|\.gitattributes$|\.gitignore$|CONTRIBUTING\.md$)' |
+git ls-files -z | tr '\0' '\n' | grep -v -E '^(\.github/|tests/|deploy/|\.vscode/|\.gitattributes$|\.gitignore$|CONTRIBUTING\.md$)' |
 while IFS= read -r file; do
     mkdir -p "$stage/$(dirname "$file")"
     cp -p "$file" "$stage/$file"
