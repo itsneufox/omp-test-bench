@@ -52,7 +52,7 @@ def main():
         (work / "components").mkdir()
         (work / "npcmodes").symlink_to(ROOT / "npcmodes")
         # No network listener is needed: tests drive simulated players inside the VM.
-        for component in (ROOT / "components").glob("*.so"):
+        for component in (ROOT / "components" / "LINUX").rglob("*.so"):
             if component.name != "LegacyNetwork.so":
                 (work / "components" / component.name).symlink_to(component)
         for name in ("plugins", "log-core.so"):
