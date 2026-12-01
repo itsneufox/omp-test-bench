@@ -2,6 +2,7 @@
 """Every native in the bundled includes must be exercised by a test.
 
 A native counts as covered when its name is called in a module's tests.inc
+(or tests_*.inc)
 or in tests/*.inc / tests/*.pwn. Natives that can't be tested without a
 real game client go in tests/coverage_allow/<area>.txt with a reason.
 
@@ -27,14 +28,18 @@ def natives():
     for name in FILES:
         path = INCLUDES / name
         if path.is_file():
-            for native in NATIVE.findall(path.read_text(errors="replace")):
+            # Skip comments: the includes' Pawno native lists ("native # Core();")
+            # are section headings, not natives.
+            source = re.sub(r"/\*.*?\*/|//[^\n]*", "", path.read_text(errors="replace"), flags=re.S)
+            for native in NATIVE.findall(source):
                 if not native.startswith("_"):
                     found.setdefault(native, name)
     return found
 
 
 def tested():
-    sources = list((ROOT / "gamemodes/source").rglob("tests.inc"))
+    # tests.inc, plus tests_*.inc files a module splits its tests into.
+    sources = list((ROOT / "gamemodes/source").rglob("tests.inc")) + list((ROOT / "gamemodes/source").rglob("tests_*.inc"))
     sources += list((ROOT / "tests").glob("*.inc")) + list((ROOT / "tests").glob("*.pwn"))
     names = set()
     for path in sources:
