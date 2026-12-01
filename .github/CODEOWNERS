@@ -1,0 +1,19 @@
+# Changes to these paths need a review from a maintainer before they can merge
+# (with "Require review from Code Owners" on in branch protection).
+# Modules under gamemodes/source/server and gamemodes/source/player are open
+# to everyone and don't need a code owner review.
+
+/.github/                        @itsneufox
+/tests/                          @itsneufox
+/gamemodes/source/entry.inc      @itsneufox
+/gamemodes/source/dependencies/  @itsneufox
+/gamemodes/basescript.pwn        @itsneufox
+/components/                     @itsneufox
+/plugins/                        @itsneufox
+/qawno/                          @itsneufox
+/omp-server                      @itsneufox
+/omp-server.exe                  @itsneufox
+/omp-server.pdb                  @itsneufox
+/*.so                            @itsneufox
+/*.dll                           @itsneufox
+/config.json                     @itsneufox

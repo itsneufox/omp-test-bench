@@ -1,0 +1,5 @@
+hostname = 127.0.0.1
+username = root
+password =
+database = basescript
+server_port = 3306

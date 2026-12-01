@@ -1,0 +1,25 @@
+name: Bug report
+description: Something on the server is broken
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen again?
+      placeholder: |
+        1. Log in
+        2. Type /v 411
+        3. ...
+  - type: textarea
+    id: log
+    attributes:
+      label: Server log
+      description: Paste the relevant part of log.txt. Remove any passwords first.
+      render: text

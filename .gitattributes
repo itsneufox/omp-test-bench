@@ -1,0 +1,22 @@
+# Source files always use LF, so lint and diffs behave the same on Windows.
+*.pwn  text eol=lf
+*.inc  text eol=lf
+*.md   text eol=lf
+*.py   text eol=lf
+*.sh   text eol=lf
+*.yml  text eol=lf
+*.json text eol=lf
+*.bat  text eol=crlf
+
+# Bundled binaries
+*.so   binary
+*.dll  binary
+*.exe  binary
+*.pdb  binary
+omp-server binary
+qawno/pawncc binary
+qawno/pawndisasm binary
+
+# Third-party files stay exactly as their authors shipped them.
+/qawno/**                       -text
+/gamemodes/source/dependencies/** -text

@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Compile and exercise production Pawn code in an isolated, offline open.mp VM."""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import selectors
+import shutil
+import subprocess
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+ENTRY = ROOT / "gamemodes/source/entry.inc"
+
+
+def server_name():
+    """SERVER_NAME from constants.inc, so renaming the server never breaks the smoke test."""
+    constants = (ROOT / "gamemodes/source/server/misc/constants.inc").read_text()
+    return re.search(r'#define\s+SERVER_NAME\s+"([^"]*)"', constants)[1]
+
+
+def module_tests():
+    """Each module listed in entry.inc may ship a tests.inc; include them in load order."""
+    found = []
+    for match in re.finditer(r'^\s*#include\s+"source/([^"]+)/main"', ENTRY.read_text(), re.M):
+        tests = ROOT / "gamemodes/source" / match[1] / "tests.inc"
+        if tests.is_file():
+            found.append(tests)
+    return found
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seed", type=int, default=723104)
+    parser.add_argument("--iterations", type=int, default=10000)
+    parser.add_argument("--qemu", action="store_true", help="Use qemu-i386 for the bundled 32-bit executables")
+    parser.add_argument("--log", type=Path, help="Retain full server output")
+    parser.add_argument("--smoke", action="store_true", help="Boot the unmodified production entry point with no database configured")
+    args = parser.parse_args()
+    if not 0 < args.seed <= 2147483647:
+        parser.error("seed must be between 1 and 2147483647")
+    if not 0 < args.iterations <= 1000000:
+        parser.error("iterations must be between 1 and 1000000")
+    emulator = [shutil.which("qemu-i386") or "qemu-i386"] if args.qemu else []
+    with tempfile.TemporaryDirectory(prefix="basescript-fuzz-") as directory:
+        work = Path(directory)
+        (work / "gamemodes").mkdir()
+        (work / "scriptfiles").mkdir()
+        (work / "components").mkdir()
+        # No network listener is needed: tests drive simulated players inside the VM.
+        for component in (ROOT / "components").glob("*.so"):
+            if component.name != "LegacyNetwork.so":
+                (work / "components" / component.name).symlink_to(component)
+        for name in ("plugins", "log-core.so"):
+            (work / name).symlink_to(ROOT / name)
+        config = json.loads((ROOT / "config.json").read_text())
+        config["pawn"]["main_scripts"] = ["fuzz"]
+        config["artwork"]["enable"] = False
+        config["rcon"]["enable"] = False
+        config["announce"] = False
+        config["logging"]["enable"] = False
+        if args.smoke:
+            config["password"] = "smoke-password"
+        (work / "config.json").write_text(json.dumps(config))
+        # Generated include that pulls in every module's tests.inc (see CONTRIBUTING.md).
+        tests = module_tests()
+        (work / "module_tests.inc").write_text("".join(
+            "#include <pp_hooks>\n#include \"%s\"\n" % path.as_posix() for path in tests))
+        if not args.smoke:
+            print(f"[TEST] module test files: {len(tests)}")
+            for path in tests:
+                print(f"[TEST]   {path.relative_to(ROOT).as_posix()}")
+        compiler_env = dict(os.environ, LD_LIBRARY_PATH=str(ROOT / "qawno"))
+        compile_result = subprocess.run(
+            emulator + [str(ROOT / "qawno/pawncc"), str(ROOT / ("gamemodes/basescript.pwn" if args.smoke else "tests/fuzz.pwn")),
+                        "-Dgamemodes", "-i" + str(ROOT / "gamemodes"),
+                        "-i" + str(ROOT / "gamemodes/source/dependencies"),
+                        "-i" + str(ROOT / "qawno/include"),
+                        "-i" + str(work),
+                        "-o" + str(work / "gamemodes/fuzz.amx"),
+                        "-;+", "-(+", "-d3", "-Z+", "-E",
+                        "TEST_SEED=" + str(args.seed), "TEST_ITERATIONS=" + str(args.iterations)],
+            cwd=ROOT, env=compiler_env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        print(compile_result.stdout, end="")
+        if compile_result.returncode:
+            return compile_result.returncode
+        process = subprocess.Popen(emulator + [str(ROOT / "omp-server")], cwd=work,
+                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                   stderr=subprocess.STDOUT, text=True)
+        prefix = ""
+        loaded = server_name() + " loaded"
+        try:
+            if args.smoke:
+                # Exercise a real gamemode restart, including OnGameModeExit,
+                # and wait for the server's restart delay instead of guessing it.
+                deadline = time.monotonic() + 30
+                restarting = False
+                with selectors.DefaultSelector() as selector:
+                    selector.register(process.stdout, selectors.EVENT_READ)
+                    while time.monotonic() < deadline and prefix.count(loaded) < 2:
+                        if not selector.select(0.2):
+                            if process.poll() is not None:
+                                break
+                            continue
+                        chunk = os.read(process.stdout.fileno(), 65536)
+                        if not chunk:
+                            break
+                        prefix += chunk.decode("utf-8", errors="replace")
+                        if loaded in prefix and not restarting:
+                            process.stdin.write("gmx\n")
+                            process.stdin.flush()
+                            restarting = True
+            output, _ = process.communicate("exit\n" if args.smoke else None, timeout=90)
+            output = prefix + output
+        except subprocess.TimeoutExpired:
+            process.terminate()
+            try:
+                output, _ = process.communicate(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                output, _ = process.communicate()
+            print("FAIL: test server timed out")
+            print(output[-12000:])
+            return 1
+        if args.log:
+            args.log.write_text(output)
+        if args.smoke:
+            checks = {
+                "startup locked": "[SERVER] Locked: Starting" in output,
+                "database failure locked": "[SERVER] Locked: Database offline" in output,
+                "no unexpected unlock": "[SERVER] Unlocked." not in output,
+                "configured password restored on gamemode exit": 'Setting server password to: "smoke-password"' in output,
+                "gamemode restart completed": output.count(loaded) >= 2,
+                "production entry point ran": loaded in output,
+                "no runtime errors": not re.search(r"Run time error|AMX error|Failed to load|\[Error\]", output),
+            }
+            for description, passed in checks.items():
+                print(f"[SMOKE] {'PASS' if passed else 'FAIL'}: {description}")
+            if not all(checks.values()):
+                print(output[-6000:])
+                return 1
+            return 0
+        for line in output.splitlines():
+            if "[TEST]" in line or "[debug]" in line or "[Error]" in line:
+                print(line)
+        passed = re.search(r"\[TEST\] PASS: (\d+) checks", output)
+        if not passed or re.search(r"Run time error|AMX error|\[TEST\] FAIL", output):
+            print(output[-6000:] if not passed else "Test failures detected")
+            return 1
+        return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,50 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "build",
+            "type": "shell",
+            "command": "${workspaceFolder}/qawno/pawncc",
+            "linux": {
+                "command": "${workspaceFolder}/qawno/pawncc",
+                "options": {
+                    "env": {
+                        "LD_LIBRARY_PATH": "${workspaceFolder}/qawno"
+                    }
+                }
+            },
+            "windows": {
+                "command": "${workspaceFolder}/qawno/pawncc.exe"
+            },
+            "args": [
+                "${workspaceFolder}/gamemodes/basescript.pwn",
+                "-Dgamemodes",
+                "-i${workspaceFolder}/gamemodes/source/dependencies",
+                "-i${workspaceFolder}/qawno/include",
+                "-;+",
+                "-(+",
+                "-d3",
+                "-Z+"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated"
+            },
+            "problemMatcher": {
+                "owner": "pawn",
+                "fileLocation": ["relative", "${workspaceFolder}/gamemodes"],
+                "pattern": {
+                    "regexp": "^(.*?)\\(([0-9]*)[- 0-9]*\\) \\: (fatal error|error|warning) [0-9]*\\: (.*)$",
+                    "file": 1,
+                    "location": 2,
+                    "severity": 3,
+                    "message": 4
+                }
+            }
+        }
+    ]
+}

@@ -1,0 +1,18 @@
+# Compiled scripts
+*.amx
+*.lst
+*.asm
+
+# Database login details: never commit these
+mysql.ini
+
+# Server output
+log.txt
+logs/
+crashinfo.txt
+bans.json
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+dist/

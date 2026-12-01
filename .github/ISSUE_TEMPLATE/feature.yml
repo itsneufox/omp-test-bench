@@ -1,0 +1,19 @@
+name: Feature idea
+description: Suggest something to add to the server
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What's the idea?
+      description: What would players or admins be able to do?
+    validations:
+      required: true
+  - type: dropdown
+    id: building
+    attributes:
+      label: Do you want to build it yourself?
+      options:
+        - Yes, I'll open a pull request
+        - I'd like help
+        - No, just an idea
