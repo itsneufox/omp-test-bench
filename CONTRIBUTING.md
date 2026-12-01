@@ -25,6 +25,8 @@ Fork, branch, PR against `main`. `All checks passed` must be green and a maintai
 - **Async (PawnPlus):** code that waits (`Database_Query`, `task_await`, async dialogs) must run in a `public` started with `pawn_call_public`. After any wait, re-check the player (`Player_IsLoggedIn` + same account ID). Always `cache_delete` query results.
 - **SQL:** `mysql_format` with `%e` for every string. Never `%s` with user input.
 - **Warnings are errors.** `#pragma warning` is rejected by lint.
+- **No global textdraws.** `config.json` gives all 2304 client slots to player textdraws (`"global_limit": 0`), so `TextDrawCreate` returns `INVALID_TEXT_DRAW`. Use `CreatePlayerTextDraw`.
+- `Send*Message` helpers are macros: keep each call on one line.
 - LF line endings, UTF-8. Don't commit `mysql.ini`, `.amx`, or logs.
 
 ## Tests (`tests.inc`)
@@ -60,15 +62,21 @@ hook OnTestBench()
 | `Test_BeginAsync()` / `Test_EndAsync()` | bracket tests that wait (timers, `wait_ms`); 20 s limit |
 | `Test_Rcon[playerid]` | toggle RCON admin |
 | `TestDb_LastQuery` | last query your code sent |
+| `Test_FreePlayerId(preferred = 10)` | a simulated player ID no NPC is using (NPCs take IDs from the top down); never hard-code one |
+| `hook OnTestBenchLate()` | runs after every other test finished; for tests that take a shared resource (e.g. every NPC slot) |
 
 Environment: real open.mp runtime, plugins, timers, PawnPlus, bcrypt, and real vehicles, objects, actors and NPCs (`server/npcs/tests.inc`). Players are simulated: player 0 is connected and logged in; natives that act on a client (`SetPlayerPos`, textdraws, dialogs) are no-ops for them and `GetPlayerPos` returns the LS airport. MySQL transport is simulated (queries succeed, one row). No network listener. Async tests: start the work with `pawn_call_public` between `Test_BeginAsync()`/`Test_EndAsync()` and use players 1+ while waiting (other modules use player 0). Restore any global state you change. Test failure paths (invalid IDs, bad input, not logged in, wrong level), not only the happy path. Break your code once to make sure the test catches it.
+
+**Every native you call must be tested.** `tests/coverage.py` fails CI when a native in the bundled includes isn't called in some `tests.inc` (or `tests_*.inc`). Testing either spelling of an aliased native (`native New(...) = Old;`) covers both. If a native truly can't be tested (it stops the server, or can't be undone and breaks later tests), add `Name reason` to `tests/coverage_allow/<area>.txt`.
+
+Real NPCs are real players: use one (max 3 at once, destroy them before your test ends) to test player natives on a real player. Simulated players aren't in open.mp's pool, so player natives on them only hit failure paths.
 
 Not covered by CI: anything that needs a real client (textdraw layout, visuals, sync). Say what you checked in game in the PR.
 
 ## Local checks
 
 ```sh
-python3 tests/lint.py && python3 tests/run.py && python3 tests/run.py --smoke && python3 tests/sql.py
+python3 tests/lint.py && python3 tests/coverage.py && python3 tests/run.py && python3 tests/run.py --smoke && python3 tests/sql.py
 ```
 
 CI failures print the seed: `python3 tests/run.py --seed <N>` reproduces it. Server output is uploaded as a run artifact.

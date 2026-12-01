@@ -31,6 +31,7 @@ gamemodes/
     ├── dependencies/       third-party includes (don't edit)
     ├── _template/          module skeleton to copy
     ├── server/             server-wide modules
+    ├── playground/         every open.mp native as commands + tests (/pghelp)
     └── player/             per-player modules
 filterscripts/npc_trains.pwn  5 NPC-driven trains (side script)
 filterscripts/creator.pwn   Ultimate Creator map editor (side script, see creator.md)
@@ -42,7 +43,7 @@ components/
 └── WINDOWS/*.dll           third-party components
 plugins/                    legacy plugins (.so + .dll)
 qawno/                      Pawn compiler + open.mp includes
-tests/                      test harness, lint, SQL suite
+tests/                      test harness, lint, native coverage, SQL suite
 deploy/                     VPS setup + auto-updater
 ```
 
@@ -59,6 +60,7 @@ deploy/                     VPS setup + auto-updater
 | `server/world` | playground vehicles/object/actor, per-player tracking, `/cleanup` |
 | `server/npcs` | every NPC native as a command, debug panel, patrols, playback, nodes |
 | `server/shellgame` | 8 shell game tables, bets use account money |
+| `playground/*` | 15 areas (players, vehicles, actors, textdraws, menus, gang zones, objects, pickups, checkpoints, labels, variables, database, network, core, files): a command for every native and a test against its docs page. `/pghelp` lists them |
 | `server/autotest` | NPC/vehicle/object/actor self-test (`/runautotest`, also run in CI) |
 | `player/variables` | per-player state, getters/setters |
 | `player/accounts` | register/login (bcrypt), saving, `OnPlayerLogin` |
@@ -84,6 +86,8 @@ No global textdraws: `config.json` sets `"textdraw": {"global_limit": 0, "player
 
 All commands require login (`player/commands/gate.inc`); the map editor's commands are handled by the filterscript before the gate, but `/edit` needs a spawned player, so a login. RCON admins bypass levels. Playground resources are per-player and freed on disconnect. NPCs use player slots: `max_bots` in `config.json` (20), the trains take 5.
 
+Every native in the bundled includes is called by a test and checked against its open.mp docs page (`tests/coverage.py`, 1014 of 1029; the 15 others are allowlisted in `tests/coverage_allow/` with a reason). What that turned up, including server crashes, is in [FINDINGS.md](FINDINGS.md).
+
 ## Build
 
 ```sh
@@ -100,6 +104,7 @@ Filterscripts: `pawncc filterscripts/<name>.pwn -igamemodes/source/dependencies 
 python3 tests/lint.py                          # repo rules
 python3 tests/run.py [--seed N] [--iterations N] # runtime + every module's tests.inc
 python3 tests/run.py --smoke                   # boot + gmx on the real entry point
+python3 tests/coverage.py --report             # every native used by a test
 python3 tests/sql.py                           # SQL templates vs real MariaDB
 ```
 
@@ -107,7 +112,7 @@ Needs 32-bit libs (`libc6:i386 libstdc++6:i386 libatomic1:i386`) or `--qemu`. De
 
 ## CI
 
-Every PR: lint → runtime (seeds 723104, 42, per-run random) · smoke · SQL · Windows compile → `All checks passed` (the required check). Green pushes to `main` publish a release.
+Every PR: lint + native coverage → runtime (seeds 723104, 42, per-run random) · smoke · SQL · Windows compile → `All checks passed` (the required check). Green pushes to `main` publish a release.
 
 ## Deploy
 
