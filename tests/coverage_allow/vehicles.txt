@@ -1,0 +1,8 @@
+# Vehicles and actors (gamemodes/source/playground/vehicles, gamemodes/source/playground/actors)
+ManualVehicleEngineAndLights void and can't be turned off until restart; it would change every later test (in game: /vehmanualengine confirm)
+EnableVehicleFriendlyFire void and can't be turned off until restart; only clients see the effect (in game: /vehfriendlyfire confirm)
+ChangeVehicleColor deprecated spelling of ChangeVehicleColours (same native, tested); calling it is a compiler warning and the build uses -E
+GetVehicleColor deprecated spelling of GetVehicleColours (same native, tested); calling it is a compiler warning and the build uses -E
+GetRandomVehicleColorPair deprecated spelling of GetRandomVehicleColourPair (same native, tested); calling it is a compiler warning and the build uses -E
+CarColIndexToColour deprecated name of VehicleColourIndexToColour (same native, tested); calling it is a compiler warning and the build uses -E
+GetVehicleTower deprecated name of GetVehicleCab (tested); calling it is a compiler warning and the build uses -E
