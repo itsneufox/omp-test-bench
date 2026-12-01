@@ -447,3 +447,7 @@ Two small fixes were made to the bundled libraries: `pp_hooks` no longer makes c
 ## Credits
 
 Made by itsneufox and [the contributors](../../graphs/contributors). Based on neufox's Base Script. The module layout comes from LongWayDrivers.
+
+## License
+
+The server's own code (`gamemodes/`, `tests/`, the docs and CI) is licensed under the [GNU GPL v3.0](LICENSE). By contributing, you agree your contribution is licensed the same way. The bundled open.mp server, compiler, components, plugins and libraries in `gamemodes/source/dependencies/` belong to their authors and keep their own licenses (see [What's included](#11-whats-included)).
