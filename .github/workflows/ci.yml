@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: python3 tests/lint.py
 
   runtime:
@@ -37,7 +37,7 @@ jobs:
         # so generated inputs keep exploring. Failures print the seed to reuse.
         seed: [723104, 42, run]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install 32-bit runtime libraries
         run: ./.github/install-i386.sh
       - name: Run tests
@@ -60,7 +60,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install 32-bit runtime libraries
         run: ./.github/install-i386.sh
       - run: python3 tests/run.py --smoke --log smoke-output.log
@@ -78,7 +78,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install MariaDB
         run: |
           sudo apt-get update -q
@@ -93,7 +93,7 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Compile with warnings as errors
         shell: pwsh
         run: |
@@ -135,7 +135,7 @@ jobs:
       group: release
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install 32-bit runtime libraries
         run: ./.github/install-i386.sh
       - name: Build the package
