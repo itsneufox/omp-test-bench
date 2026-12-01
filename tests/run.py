@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 import selectors
 import shutil
+import socket
+import struct
 import subprocess
 import tempfile
 import time
@@ -19,6 +21,39 @@ def server_name():
     """SERVER_NAME from constants.inc, so renaming the server never breaks the smoke test."""
     constants = (ROOT / "gamemodes/source/server/misc/constants.inc").read_text()
     return re.search(r'#define\s+SERVER_NAME\s+"([^"]*)"', constants)[1]
+
+
+def free_udp_port():
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
+def query_rules(port, timeout=3.0):
+    """Ask the server for its rules the way a server browser does ('r' query)."""
+    packet = b"SAMP" + bytes([127, 0, 0, 1]) + struct.pack("<H", port) + b"r"
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client:
+        client.settimeout(timeout)
+        for _ in range(5):
+            try:
+                client.sendto(packet, ("127.0.0.1", port))
+                data = client.recv(4096)
+                break
+            except (socket.timeout, ConnectionRefusedError):
+                time.sleep(0.5)
+        else:
+            return None
+    rules, offset = {}, 11
+    count = struct.unpack_from("<H", data, offset)[0]
+    offset += 2
+    for _ in range(count):
+        length = data[offset]
+        name = data[offset + 1:offset + 1 + length].decode("latin-1")
+        offset += 1 + length
+        length = data[offset]
+        rules[name] = data[offset + 1:offset + 1 + length].decode("latin-1")
+        offset += 1 + length
+    return rules
 
 
 def module_tests():
@@ -51,9 +86,11 @@ def main():
         (work / "scriptfiles").mkdir()
         (work / "components").mkdir()
         (work / "npcmodes").symlink_to(ROOT / "npcmodes")
-        # No network listener is needed: tests drive simulated players inside the VM.
+        # The fuzz run needs no network listener: tests drive simulated players
+        # inside the VM. The smoke test loads it on a localhost-only port so it
+        # can query the server like a server browser.
         for component in (ROOT / "components" / "LINUX").rglob("*.so"):
-            if component.name != "LegacyNetwork.so":
+            if component.name != "LegacyNetwork.so" or args.smoke:
                 (work / "components" / component.name).symlink_to(component)
         for name in ("plugins", "log-core.so"):
             (work / name).symlink_to(ROOT / name)
@@ -66,8 +103,13 @@ def main():
         config["rcon"]["enable"] = False
         config["announce"] = False
         config["logging"]["enable"] = False
+        query_port = None
         if args.smoke:
             config["password"] = "smoke-password"
+            query_port = free_udp_port()
+            config["network"]["port"] = query_port
+            config["network"]["bind"] = "127.0.0.1"
+            config["enable_query"] = True
         (work / "config.json").write_text(json.dumps(config))
         # Generated include that pulls in every module's tests.inc (see CONTRIBUTING.md).
         tests = module_tests()
@@ -134,6 +176,8 @@ def main():
                             process.stdin.write("gmx\n")
                             process.stdin.flush()
                             restarting = True
+                # Query after the restart, so the rules survived OnGameModeInit twice.
+                rules = query_rules(query_port) if prefix.count(loaded) >= 2 else None
             output, _ = process.communicate("exit\n" if args.smoke else None, timeout=90)
             output = prefix + output
         except subprocess.TimeoutExpired:
@@ -159,6 +203,8 @@ def main():
                 "shell game tables created": re.search(r"\[SHELLGAME\] (\d+) of \1 tables created", output) is not None,
                 "train NPCs joined (filterscripts/npc_trains)": output.count("[npc:join] TrainDriver") >= 5
                     if "filterscripts/npc_trains" in side_scripts else True,
+                "query answers with build rules (server/build)": bool(rules)
+                    and rules.get("build") == "dev" and "commit" in rules and "built" in rules,
                 "no runtime errors": not re.search(r"Run time error|AMX error|Failed to load|\[Error\]", output),
             }
             for description, passed in checks.items():
