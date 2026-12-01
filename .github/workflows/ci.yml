@@ -143,14 +143,25 @@ jobs:
       - uses: actions/checkout@v7
       - name: Install 32-bit runtime libraries
         run: ./.github/install-i386.sh
+      - name: Pick the build number
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Releases count up by one (build-10, build-11, ...), independent of
+        # how many CI runs happened in between. The release concurrency group
+        # makes sure two merges never pick the same number.
+        run: |
+          last=$(gh release list --repo "${{ github.repository }}" --limit 200 --json tagName \
+            -q '[.[].tagName | select(test("^build-[0-9]+$")) | ltrimstr("build-") | tonumber] | max // 0')
+          echo "number=$((last + 1))" >> "$GITHUB_OUTPUT"
       - name: Build the package
-        run: ./.github/package.sh "build-${{ github.run_number }}" "${{ github.sha }}"
+        run: ./.github/package.sh "build-${{ steps.build.outputs.number }}" "${{ github.sha }}"
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="build-${{ github.run_number }}"
-          gh release create "$tag" dist/neufoxs-omp-test-bench.zip \
+          number='${{ steps.build.outputs.number }}'
+          gh release create "build-$number" dist/neufoxs-omp-test-bench.zip \
             --target "${{ github.sha }}" --latest \
-            --title "Build ${{ github.run_number }}" \
+            --title "Build $number" \
             --notes "Ready to run: unzip, start MySQL, create the \`basescript\` database, then start \`omp-server\` (Linux) or \`omp-server.exe\` (Windows). Built from ${{ github.sha }}."
