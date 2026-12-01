@@ -205,6 +205,8 @@ def main():
                     if "filterscripts/npc_trains" in side_scripts else True,
                 "query answers with build rules (server/build)": bool(rules)
                     and rules.get("build") == "dev" and "commit" in rules and "built" in rules,
+                "textdraw limits from config.json applied": "Using custom textdraw limits: global {0}, player {1}.".format(
+                    config["textdraw"]["global_limit"], config["textdraw"]["player_limit"]) in output if "textdraw" in config else True,
                 "no runtime errors": not re.search(r"Run time error|AMX error|Failed to load|\[Error\]", output),
             }
             for description, passed in checks.items():

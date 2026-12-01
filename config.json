@@ -123,5 +123,9 @@
     },
     "sleep": 5.0,
     "use_dyn_ticks": true,
-    "website": "open.mp"
+    "website": "open.mp",
+    "textdraw": {
+        "global_limit": 0,
+        "player_limit": 2304
+    }
 }

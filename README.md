@@ -78,6 +78,8 @@ Two levels: everyone (0) and admin (1). It's a test server, so only moderation a
 | 0 (shell game) | `/table [0-7]`, `/table0`–`/table7`, `/shell`, `/left`, `/centre` `/center`, `/right`, `/shellstop`, `/shellstatus`, `/togglelog` |
 | 1 | `/acmds` `/kick` `/ban` `/announce` `/setadmin` `/lockserver` `/unlockserver` `/npcloadrecord` `/npcunloadrecord` `/npcunloadallrecords` `/npcopennode` `/npcclosenode` `/npcsetnodepoint`, `/claimnpc` on any NPC |
 
+No global textdraws: `config.json` sets `"textdraw": {"global_limit": 0, "player_limit": 2304}` (the client's 2304 slots all go to player textdraws), so everything uses player textdraws.
+
 All commands require login (`player/commands/gate.inc`). RCON admins bypass levels. Playground resources are per-player and freed on disconnect. NPCs use player slots: `max_bots` in `config.json` (20), the trains take 5.
 
 ## Build
@@ -117,7 +119,7 @@ journalctl -u testbench -f              # server console
 
 | Part | Version |
 |------|---------|
-| open.mp server + components | 1.6.7 |
+| open.mp server + components | 1.6.7.3235, built from [open.mp#1250](https://github.com/openmultiplayer/open.mp/pull/1250) (configurable textdraw pools) |
 | Pawn compiler + open.mp includes | 3.10.11 |
 | [PawnPlus](https://github.com/IS4Code/PawnPlus) | 1.5.3 |
 | [MySQL](https://github.com/pBlueG/SA-MP-MySQL) | R41-4 |
