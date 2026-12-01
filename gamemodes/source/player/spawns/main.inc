@@ -66,7 +66,7 @@ hook OnPlayerLogin(playerid, bool:is_new_account)
 
     // They're still in class selection: let them pick a skin and spawn.
     Spawn_ReturnToClassSelection(playerid);
-    SendInfoMessage(playerid, "Pick a skin with the arrows, then press Spawn.");
+    SendInfoMessage(playerid, "Pick a class, then press Spawn.");
     return 0;
 }
 
