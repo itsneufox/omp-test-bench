@@ -21,6 +21,24 @@ FILES = sorted({p.name for p in INCLUDES.glob("omp_*.inc")} |
                {"core.inc", "float.inc", "string.inc", "time.inc", "file.inc", "args.inc", "console.inc"})
 NATIVE = re.compile(r"^\s*native\s+(?:[A-Za-z_][A-Za-z0-9_]*:)?([A-Za-z_][A-Za-z0-9_]*)\s*\(", re.M)
 CALL = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+# `native NewName(...) = OldName;` declares two spellings of one server native.
+ALIAS = re.compile(r"^\s*native\s+(?:[A-Za-z_][A-Za-z0-9_]*:)?([A-Za-z_][A-Za-z0-9_]*)\s*\([^;]*?\)\s*=\s*([A-Za-z_][A-Za-z0-9_]*)\s*;", re.M | re.S)
+
+
+def aliases():
+    """Groups of names that are the same server native (deprecated spellings)."""
+    pairs = []
+    for name in FILES:
+        path = INCLUDES / name
+        if path.is_file():
+            source = re.sub(r"/\*.*?\*/|//[^\n]*", "", path.read_text(errors="replace"), flags=re.S)
+            pairs += ALIAS.findall(source)
+    group = {}
+    for a, b in pairs:
+        merged = group.get(a, {a}) | group.get(b, {b})
+        for member in merged:
+            group[member] = merged
+    return group
 
 
 def natives():
@@ -61,6 +79,10 @@ def allowed():
 
 def main():
     all_natives, covered, allow = natives(), tested(), allowed()
+    # Testing one spelling of a native covers its other spellings.
+    for members in aliases().values():
+        if members & covered:
+            covered |= members
     missing = sorted((f, n) for n, f in all_natives.items() if n not in covered and n not in allow)
     stale = sorted(n for n in allow if n not in all_natives or n in covered)
     no_reason = sorted(n for n, reason in allow.items() if not reason)
