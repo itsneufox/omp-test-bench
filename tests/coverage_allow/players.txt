@@ -1,0 +1,2 @@
+AddPlayerClass adds a class that can't be removed; player/spawns tests (run after this module) check GetAvailableClasses against their own class list. GetPlayerClass, GetAvailableClasses and EditPlayerClass are tested.
+AddPlayerClassEx same as AddPlayerClass: the added class can't be removed and would break player/spawns' class-count tests.
