@@ -104,6 +104,11 @@ def main():
         config["announce"] = False
         config["logging"]["enable"] = False
         query_port = None
+        if not args.smoke:
+            # Every module's tests run in the same tick and NPC_Destroy only frees
+            # a slot on the next one, so the test run needs more bot slots than
+            # production. The smoke test keeps the real config.
+            config["max_bots"] = max(config.get("max_bots", 0), 40)
         if args.smoke:
             config["password"] = "smoke-password"
             query_port = free_udp_port()

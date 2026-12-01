@@ -1198,6 +1198,32 @@ public Npc_Test_Run()
     wait_ms(100);
     Test_Check(!NPC_IsValid(theirs) || Npc_GetOwner(theirs) == INVALID_PLAYER_ID, "npcs: the other player's NPC is gone too");
 
+    // Every NPC native, called directly (player 3 holds the test vehicles).
+    Npc_TestNatives(3);
+
+    Test_ResetPlayer(player);
+    Test_ResetPlayer(other);
+    Test_Connected[player] = false;
+    Test_Connected[other] = false;
+    Test_EndAsync();
+    return 1;
+}
+
+// Late phase: every other module's tests are done, so this one may fill
+// every NPC slot without starving anyone else.
+hook OnTestBenchLate()
+{
+    Test_BeginAsync();
+    pawn_call_public("Npc_Test_FullServer", "");
+    return 0;
+}
+
+forward Npc_Test_FullServer();
+public Npc_Test_FullServer()
+{
+    new const player = 1;
+    Test_ResetPlayer(player);
+    pawn_call_public("OnPlayerConnect", "d", player);
     // A full server: creating fails cleanly. NPC_Create returns INVALID_PLAYER_ID
     // here, not INVALID_NPC_ID as its docs page says, so only NPC_IsValid is trusted.
     new made[MAX_PLAYERS], count, last_result;
@@ -1217,13 +1243,9 @@ public Npc_Test_Run()
     for (new i; i < count; i++) NPC_Destroy(made[i]);
     wait_ms(100);
 
-    // Every NPC native, called directly (player 3 holds the test vehicles).
-    Npc_TestNatives(3);
-
+    pawn_call_public("OnPlayerDisconnect", "dd", player, 1);
     Test_ResetPlayer(player);
-    Test_ResetPlayer(other);
     Test_Connected[player] = false;
-    Test_Connected[other] = false;
     Test_EndAsync();
     return 1;
 }
