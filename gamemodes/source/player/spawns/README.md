@@ -28,4 +28,4 @@ If a player somehow spawns before logging in, they're put in spectate mode with 
 
 Add skins to `Spawn_Classes` in `api.inc`. Add classes only there: the tests check that the class list and the server's classes match.
 
-Add spawn points to `Spawn_Points` in `api.inc`. Stand where you want one in game and type `/pos`.
+Spawn points are in `Spawn_Points` in `api.inc` (all on Grove Street, between the shell game tables). Stand where you want one in game and type `/pos`.

@@ -41,7 +41,10 @@ hook OnPlayerConnect(playerid)
 hook OnPlayerLogin(playerid, bool:is_new_account)
 {
     #pragma unused is_new_account
-    Npc_CreatePanel(playerid);
+    if (!Npc_IsPanelHidden(playerid))
+    {
+        Npc_CreatePanel(playerid);
+    }
     return 0;
 }
 
@@ -51,6 +54,7 @@ hook OnPlayerDisconnect(playerid, reason)
     if (!IsPlayerNPC(playerid))
     {
         Npc_DestroyPanel(playerid);
+        Npc_ResetPanelPreference(playerid);
     }
     return 0;
 }

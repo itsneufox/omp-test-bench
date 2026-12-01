@@ -31,6 +31,7 @@ static Npc_CreatedCount;
 
 static PlayerText:Npc_Panel[MAX_PLAYERS] = { INVALID_PLAYER_TEXT_DRAW, ... };
 static Npc_PanelTimer[MAX_PLAYERS] = { INVALID_TIMER, ... };
+static bool:Npc_PanelHidden[MAX_PLAYERS];
 static Npc_PatrolTimer[MAX_PLAYERS] = { INVALID_TIMER, ... };
 static Npc_EntryTimer[MAX_PLAYERS] = { INVALID_TIMER, ... };
 
@@ -296,6 +297,38 @@ stock Npc_DestroyPanel(const playerid)
     {
         PlayerTextDrawDestroy(playerid, Npc_Panel[playerid]);
         Npc_Panel[playerid] = INVALID_PLAYER_TEXT_DRAW;
+    }
+    return 1;
+}
+
+// /togglepanel: hides or shows the panel for the rest of the session.
+// Returns true when the panel is now shown.
+stock bool:Npc_TogglePanel(const playerid)
+{
+    if (!(0 <= playerid < MAX_PLAYERS))
+    {
+        return false;
+    }
+    Npc_PanelHidden[playerid] = !Npc_PanelHidden[playerid];
+    if (Npc_PanelHidden[playerid])
+    {
+        Npc_DestroyPanel(playerid);
+        return false;
+    }
+    Npc_CreatePanel(playerid);
+    return true;
+}
+
+stock bool:Npc_IsPanelHidden(const playerid)
+{
+    return 0 <= playerid < MAX_PLAYERS && Npc_PanelHidden[playerid];
+}
+
+stock Npc_ResetPanelPreference(const playerid)
+{
+    if (0 <= playerid < MAX_PLAYERS)
+    {
+        Npc_PanelHidden[playerid] = false;
     }
     return 1;
 }

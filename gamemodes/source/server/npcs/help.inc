@@ -45,6 +45,7 @@ static const NpcHelp_Page2[] =
 static const NpcHelp_Page3[] =
     "/setweapon [id]\tWeapon (0-46)\n\
 /setammo [ammo] /setammoclip [ammo]\tTotal ammo / ammo in clip\n\
+/togglepanel\tHide / show this debug panel\n\
 /toggleinfiniteammo /togglereload\tInfinite ammo / reloading\n\
 /toggleinvulnerable\tInvulnerability\n\
 /sethealth [hp] /setarmour [armour]\tHealth / armour (0-100)\n\
