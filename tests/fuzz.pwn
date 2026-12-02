@@ -61,6 +61,10 @@ stock Test_GetName(playerid, name[], size = sizeof(name))
 // generates module_tests.inc from entry.inc). They run after the core scenarios.
 forward OnTestBench();
 public OnTestBench() { return 1; }
+// Runs after every OnTestBench test (including async ones) has finished, for
+// tests that take a shared resource for themselves (e.g. every NPC slot).
+forward OnTestBenchLate();
+public OnTestBenchLate() { return 1; }
 #include <module_tests>
 
 stock Test_Check(bool:condition, const description[])
@@ -72,6 +76,22 @@ stock Test_Check(bool:condition, const description[])
         if (Test_Failures <= 30) printf("[TEST] FAIL: %s", description);
     }
     return 1;
+}
+
+// A simulated player ID that no real player or NPC is using right now, so it
+// is outside open.mp's pool. NPCs can take any ID (other modules' tests make
+// them, from the top ID down), so pick a low `preferred` and never hard-code one.
+stock Test_FreePlayerId(preferred = 10)
+{
+    for (new id = preferred; id < MAX_PLAYERS; id++)
+    {
+        if (!NPC_IsValid(id) && !Test_Connected[id]) return id;
+    }
+    for (new id = 1; id < preferred; id++)
+    {
+        if (!NPC_IsValid(id) && !Test_Connected[id]) return id;
+    }
+    return MAX_PLAYERS - 1;
 }
 
 // Puts a simulated player back to a known state: connected, logged in as a
@@ -383,6 +403,10 @@ public Test_Run()
     pawn_call_public("OnTestBench", "");
     // Tests that wait for timers (Test_BeginAsync) get up to 20 seconds.
     for (new waited; Test_AsyncPending > 0 && waited < 20000; waited += 50) wait_ms(50);
+    Test_Check(Test_AsyncPending == 0, "every async module test finished within 20 seconds");
+    pawn_call_public("OnTestBenchLate", "");
+    for (new waited; Test_AsyncPending > 0 && waited < 10000; waited += 50) wait_ms(50);
+    Test_Check(Test_AsyncPending == 0, "every late module test finished within 10 seconds");
     Test_Check(Test_AsyncPending == 0, "async module tests finished in time");
     Test_Check(TestDb_SavedCaches == 0, "module tests released their caches");
 

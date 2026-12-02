@@ -180,3 +180,49 @@ CMD:npcremovefromvehicle(playerid, params[])
     SendSuccessMessage(playerid, "NPC %d removed from vehicle: %s", npcid, success ? "Success" : "Failed");
     return 1;
 }
+
+// Moves the NPC's vehicle (with the NPC in it). No coordinates: next to you.
+CMD:setvehiclepos(playerid, params[])
+{
+    new const npcid = Npc_RequireTracked(playerid);
+    if (npcid == INVALID_NPC_ID) return 1;
+
+    if (NPC_GetVehicle(npcid) == INVALID_VEHICLE_ID)
+        return SendErrorMessage(playerid, "NPC %d isn't in a vehicle.", npcid);
+
+    new Float:x, Float:y, Float:z;
+    if (isnull(params))
+    {
+        GetPlayerPos(playerid, x, y, z);
+        x += 4.0;
+    }
+    else if (sscanf(params, "fff", x, y, z))
+    {
+        return SendUsageMessage(playerid, "/setvehiclepos [x] [y] [z] (nothing: next to you)");
+    }
+
+    if (!NPC_SetVehiclePos(npcid, x, y, z))
+        return SendErrorMessage(playerid, "Failed to move NPC %d's vehicle.", npcid);
+
+    SendSuccessMessage(playerid, "NPC %d's vehicle moved to %.2f, %.2f, %.2f", npcid, x, y, z);
+    return 1;
+}
+
+CMD:setvehiclerot(playerid, params[])
+{
+    new const npcid = Npc_RequireTracked(playerid);
+    if (npcid == INVALID_NPC_ID) return 1;
+
+    if (NPC_GetVehicle(npcid) == INVALID_VEHICLE_ID)
+        return SendErrorMessage(playerid, "NPC %d isn't in a vehicle.", npcid);
+
+    new Float:x, Float:y, Float:z;
+    if (sscanf(params, "fff", x, y, z))
+        return SendUsageMessage(playerid, "/setvehiclerot [x] [y] [z]");
+
+    if (!NPC_SetVehicleRot(npcid, x, y, z))
+        return SendErrorMessage(playerid, "Failed to rotate NPC %d's vehicle.", npcid);
+
+    SendSuccessMessage(playerid, "NPC %d's vehicle rotation set to %.1f, %.1f, %.1f", npcid, x, y, z);
+    return 1;
+}

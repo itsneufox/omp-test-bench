@@ -63,6 +63,25 @@
 #include "source/server/autotest/main"
 
 // ==============================================================================================================================================================
+// Playground: every open.mp native as a command (gamemodes/source/playground)
+// ==============================================================================================================================================================
+#include "source/playground/players/main"
+#include "source/playground/vehicles/main"
+#include "source/playground/actors/main"
+#include "source/playground/textdraws/main"
+#include "source/playground/menus/main"
+#include "source/playground/gangzones/main"
+#include "source/playground/objects/main"
+#include "source/playground/pickups/main"
+#include "source/playground/checkpoints/main"
+#include "source/playground/labels/main"
+#include "source/playground/variables/main"
+#include "source/playground/database/main"
+#include "source/playground/network/main"
+#include "source/playground/core/main"
+#include "source/playground/files/main"
+
+// ==============================================================================================================================================================
 // Player systems
 // ==============================================================================================================================================================
 #include "source/player/accounts/main"

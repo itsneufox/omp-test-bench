@@ -88,18 +88,20 @@ NPCs are real in the test server (only players are simulated), so:
 The production smoke test also compiles every filterscript with warnings as
 errors, loads `filterscripts/npc_trains` and checks that its five NPCs join.
 
-### Native behaviour that differs from the open.mp docs
+### Every native
 
-Found by these tests on open.mp 1.6.7.3218; the tests check the real behaviour
-and print a note:
+The 15 `playground/` modules and `server/npcs` call every native in the bundled
+includes directly and check it against its open.mp docs page: success and
+failure values, invalid IDs, setter/getter round trips, boundaries. Player
+natives run on real NPCs. `tests/coverage.py` enforces it (1014 of 1029
+natives; 15 allowlisted in `tests/coverage_allow/` with reasons). Differences
+from the docs are asserted as the server actually behaves and collected in
+[FINDINGS.md](FINDINGS.md).
 
-- `NPC_Create` returns `INVALID_PLAYER_ID` (65535) when the server is full; its
-  docs page says `INVALID_NPC_ID` (-1).
-- `NPC_GetKeys` returns up/down and left/right as unsigned 16-bit numbers
-  (`-128` comes back as `65408`); the docs page doesn't say, and
-  `GetPlayerKeys` gives them signed.
-- `NPC_Destroy` takes effect a tick later (`NPC_IsValid` is still true right
-  after it returns true); the docs page doesn't say.
+All module tests start in the same server tick and `NPC_Destroy` frees a slot
+one tick later, so the test run uses 40 bot slots (production: 20). Tests that
+need a shared resource to themselves run in `OnTestBenchLate`, after every
+other test has finished.
 
 `tests/transport.inc` simulates player connections, dialogs, SQL submission,
 formatting and result caches. It injects failures into the real account and query

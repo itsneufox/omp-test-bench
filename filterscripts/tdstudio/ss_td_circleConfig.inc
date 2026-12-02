@@ -1,0 +1,153 @@
+// Textdraw Studio port. Upstream file: devbluen/textdraw-studio gamemodes/src/general/session/components/functions/textdraw/circleConfig.inc
+stock session_textdraw_circleConfig_OnPlayerTaskBarButton(playerid, E_TYPETASKBUTTON:type)
+{
+    if(type != E_TYPETASKBUTTON_MODELS) return Y_HOOKS_CONTINUE_RETURN_1;
+    new index = TaskBarTextDraw_GetSelected(playerid);
+    if(!SessionCircle_IsCircle(index)) return Y_HOOKS_CONTINUE_RETURN_1;
+    SessionCircle_ShowConfig(playerid);
+    return Y_HOOKS_BREAK_RETURN_1;
+}
+stock SessionCircle_ShowConfig(playerid)
+{
+    new index = TaskBarTextDraw_GetSelected(playerid);
+    if(SessionRounded_IsRounded(index)) return SessionRounded_ShowConfig(playerid);
+    if(!SessionCircle_IsCircle(index)) return 0;
+    new value = SessionCircle_GetValue(index);
+    new maxv = SessionCircle_GetMax(index);
+    new Float:size = e_SessionDraw[index][E_SESSIONDRAW_SIZE][0];
+    new Float:thick = e_SessionDraw[index][E_SESSIONDRAW_SIZE][1];
+    new Float:poly = e_SessionDraw[index][E_SESSIONDRAW_LETTER_SIZE][0];
+    DialogMod_Reset(playerid);
+    {
+        DialogMod_Add(playerid, L(playerid, E_LANG_CIRCLE_VALUE), 0, value);
+        DialogMod_Add(playerid, L(playerid, E_LANG_CIRCLE_SIZE), 1, size);
+        DialogMod_Add(playerid, L(playerid, E_LANG_CIRCLE_THICK), 2, thick);
+        DialogMod_Add(playerid, L(playerid, E_LANG_CIRCLE_POLY), 3, poly);
+        DialogMod_Add(playerid, L(playerid, E_LANG_CIRCLE_MAX), 4, maxv);
+
+        new E_TYPEFONT:f = e_SessionDraw[index][E_SESSIONDRAW_FONT];
+        if(f == E_TYPEFONT_TRIANGLE || f == E_TYPEFONT_PARENS) {
+            DialogMod_Add(playerid, L(playerid, E_LANG_CIRCLE_INVERT), 5, e_SessionDraw[index][E_SESSIONDRAW_INVERT] ? L(playerid, E_LANG_ENABLED) : L(playerid, E_LANG_DISABLED));
+        }
+    }
+    DialogMod_Create(playerid, DIALOG_STYLE_TABLIST, L(playerid, SessionCircle_GetNameKey(index)), L(playerid, E_LANG_BTN_SELECT), L(playerid, E_LANG_BTN_CANCEL), "D_CIRCLE_CFG");
+    return 1;
+}
+DialogMod:D_CIRCLE_CFG(playerid, response, inputtext[], params)
+{
+    if(response)
+    {
+        new index = TaskBarTextDraw_GetSelected(playerid);
+        if(!SessionCircle_IsCircle(index)) return 1;
+        if(params == 0)
+        {
+            new d[LANG_STRING_SIZE];
+            LangF(playerid, d, sizeof d, E_LANG_CIRCLE_VALUE_BODY, SessionCircle_GetValue(index), SessionCircle_GetMax(index));
+            Dialog_Show(playerid, D_CIRCLE_VALUE, DIALOG_STYLE_INPUT, L(playerid, SessionCircle_GetNameKey(index)), d, L(playerid, E_LANG_BTN_CHANGE), L(playerid, E_LANG_BTN_BACK));
+        }
+        else if(params == 1)
+        {
+            new d[LANG_STRING_SIZE];
+            LangF(playerid, d, sizeof d, E_LANG_CIRCLE_SIZE_BODY, e_SessionDraw[index][E_SESSIONDRAW_SIZE][0]);
+            Dialog_Show(playerid, D_CIRCLE_SIZE, DIALOG_STYLE_INPUT, L(playerid, SessionCircle_GetNameKey(index)), d, L(playerid, E_LANG_BTN_CHANGE), L(playerid, E_LANG_BTN_BACK));
+        }
+        else if(params == 2)
+        {
+            new d[LANG_STRING_SIZE];
+            LangF(playerid, d, sizeof d, E_LANG_CIRCLE_THICK_BODY, e_SessionDraw[index][E_SESSIONDRAW_SIZE][1]);
+            Dialog_Show(playerid, D_CIRCLE_THICK, DIALOG_STYLE_INPUT, L(playerid, SessionCircle_GetNameKey(index)), d, L(playerid, E_LANG_BTN_CHANGE), L(playerid, E_LANG_BTN_BACK));
+        }
+        else if(params == 3)
+        {
+            new d[LANG_STRING_SIZE];
+            LangF(playerid, d, sizeof d, E_LANG_CIRCLE_POLY_BODY, e_SessionDraw[index][E_SESSIONDRAW_LETTER_SIZE][0]);
+            Dialog_Show(playerid, D_CIRCLE_POLY, DIALOG_STYLE_INPUT, L(playerid, SessionCircle_GetNameKey(index)), d, L(playerid, E_LANG_BTN_CHANGE), L(playerid, E_LANG_BTN_BACK));
+        }
+        else if(params == 4)
+        {
+            new d[LANG_STRING_SIZE];
+            LangF(playerid, d, sizeof d, E_LANG_CIRCLE_MAX_BODY, SessionCircle_GetMax(index));
+            Dialog_Show(playerid, D_CIRCLE_MAX, DIALOG_STYLE_INPUT, L(playerid, SessionCircle_GetNameKey(index)), d, L(playerid, E_LANG_BTN_CHANGE), L(playerid, E_LANG_BTN_BACK));
+        }
+        else if(params == 5)
+        {
+            if(!SessionCircle_IsCircle(index)) return 1;
+            SessionTextDrawData_SetInvert(index, !SessionTextDrawData_GetInvert(index));
+            SessionCircle_ShowConfig(playerid);
+            return 1;
+        }
+    }
+    return 1;
+}
+Dialog:D_CIRCLE_VALUE(playerid, response, listitem, inputtext[])
+{
+    if(response && !isnull(inputtext))
+    {
+        new value;
+        if(Util_ScanInt(inputtext, value) || value < 0) return Dialog_ReShow(playerid, L(playerid, E_LANG_ERR_INVALID_VALUE));
+        SessionCircle_SetValue(TaskBarTextDraw_GetSelected(playerid), value);
+    }
+    SessionCircle_ShowConfig(playerid);
+    return 1;
+}
+Dialog:D_CIRCLE_SIZE(playerid, response, listitem, inputtext[])
+{
+    if(response && !isnull(inputtext))
+    {
+        new Float:size;
+        if(Util_ScanFloat(inputtext, size)) return Dialog_ReShow(playerid, L(playerid, E_LANG_ERR_ONLY_FLOATS));
+        if(size < 2.0 || size > 50.0) return Dialog_ReShow(playerid, L(playerid, E_LANG_ERR_INVALID_VALUE));
+        new index = TaskBarTextDraw_GetSelected(playerid);
+        new Float:thick = e_SessionDraw[index][E_SESSIONDRAW_SIZE][1];
+        SessionTextDrawData_SetSize(index, size, thick);
+    }
+    SessionCircle_ShowConfig(playerid);
+    return 1;
+}
+Dialog:D_CIRCLE_THICK(playerid, response, listitem, inputtext[])
+{
+    if(response && !isnull(inputtext))
+    {
+        new Float:thick;
+        if(Util_ScanFloat(inputtext, thick)) return Dialog_ReShow(playerid, L(playerid, E_LANG_ERR_ONLY_FLOATS));
+        if(thick < 0.1 || thick > 3.0) return Dialog_ReShow(playerid, L(playerid, E_LANG_ERR_INVALID_VALUE));
+        new index = TaskBarTextDraw_GetSelected(playerid);
+        new Float:size = e_SessionDraw[index][E_SESSIONDRAW_SIZE][0];
+        SessionTextDrawData_SetSize(index, size, thick);
+    }
+    SessionCircle_ShowConfig(playerid);
+    return 1;
+}
+Dialog:D_CIRCLE_POLY(playerid, response, listitem, inputtext[])
+{
+    if(response && !isnull(inputtext))
+    {
+        new Float:poly;
+        if(Util_ScanFloat(inputtext, poly)) return Dialog_ReShow(playerid, L(playerid, E_LANG_ERR_ONLY_FLOATS));
+        if(poly < 3.0 || poly > 45.0) return Dialog_ReShow(playerid, L(playerid, E_LANG_ERR_INVALID_VALUE));
+        new index = TaskBarTextDraw_GetSelected(playerid);
+        new Float:maxf = e_SessionDraw[index][E_SESSIONDRAW_LETTER_SIZE][1];
+        SessionTextDrawData_SetLettSize(index, poly, maxf);
+    }
+    SessionCircle_ShowConfig(playerid);
+    return 1;
+}
+Dialog:D_CIRCLE_MAX(playerid, response, listitem, inputtext[])
+{
+    if(response && !isnull(inputtext))
+    {
+        new maxv;
+        if(Util_ScanInt(inputtext, maxv) || maxv < 1) return Dialog_ReShow(playerid, L(playerid, E_LANG_ERR_INVALID_VALUE));
+        if(maxv > 1000) maxv = 1000;
+        new index = TaskBarTextDraw_GetSelected(playerid);
+        new Float:poly = e_SessionDraw[index][E_SESSIONDRAW_LETTER_SIZE][0];
+        SessionTextDrawData_SetLettSize(index, poly, float(maxv));
+        if(SessionCircle_GetValue(index) > maxv)
+        {
+            SessionCircle_SetValue(index, maxv);
+        }
+    }
+    SessionCircle_ShowConfig(playerid);
+    return 1;
+}
+

@@ -32,6 +32,7 @@ CMD:help(playerid, params[])
         /v [model]  - spawn a vehicle (400-611)\n\
         /myvehicles  - list your vehicles\n\
         /dv  - remove all your vehicles\n\n" EMBED_YELLOW "Playground\n" EMBED_WHITE "\
+        /pghelp  - every open.mp area you can test, one help command each\n\
         /npchelp  - make an NPC and test every NPC native on it\n\
         /worldhelp  - test vehicles, objects and actors, /cleanup\n\
         /table [0-7] (or /table0 ... /table7), /shell  - play the shell game (bets your money)\n\
@@ -50,6 +51,32 @@ CMD:help(playerid, params[])
     return 1;
 }
 alias:help("cmds", "commands")
+
+// Every playground area (gamemodes/source/playground) has its own help command.
+CMD:pghelp(playerid, params[])
+{
+    ShowAsyncDialog(playerid, DIALOG_STYLE_TABLIST, "Playground",
+        "/npchelp\tNPC natives\n\
+        /worldhelp\ttracked vehicles, objects, actors, /cleanup\n\
+        /playerhelp\tplayer natives (state, position, camera, weapons, ...)\n\
+        /vehhelp\tvehicle natives\n\
+        /actorhelp\tactor natives\n\
+        /tdhelp\tglobal and player textdraw natives\n\
+        /menuhelp\tmenu natives\n\
+        /gzhelp\tgang zone natives\n\
+        /objhelp\tglobal and player object natives\n\
+        /pickuphelp\tpickup natives\n\
+        /cphelp\tcheckpoint and race checkpoint natives\n\
+        /labelhelp\t3D text label natives\n\
+        /varhelp\tplayer and server variable natives\n\
+        /dbhelp\tSQLite database natives\n\
+        /nethelp\tnetwork, query and HTTP natives\n\
+        /corehelp\tcore, float, string, time and server natives\n\
+        /filehelp\tfile natives (scriptfiles/)",
+        "Close"
+    );
+    return 1;
+}
 
 // ==============================================================================================================================================================
 // Account

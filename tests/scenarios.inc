@@ -40,9 +40,9 @@ stock Test_Boundaries()
         "acmds", "goto", "gethere", "heal", "kick", "announce",
         "ban", "givemoney", "setmoney", "settime",
         "setadmin", "lockserver", "unlockserver",
-        "cmds", "commands"
+        "cmds", "commands", "pghelp"
     };
-    static const levels[] = {0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0};
+    static const levels[] = {0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0,0};
     for (new i; i < sizeof(commands); i++)
     {
         Test_CheckCommand(commands[i], levels[i]);

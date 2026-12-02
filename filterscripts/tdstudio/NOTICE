@@ -1,0 +1,17 @@
+Textdraw Studio filterscript
+
+Ported from devbluen/textdraw-studio with the author's permission; license pending.
+
+    Upstream:  https://github.com/devbluen/textdraw-studio
+               by blueN (devbluen), in collaboration with Samp Lab
+    Based on:  commit 6a9797ad020de96646a9f290ace11ff29614fd34 (v1.9.1)
+
+What comes from upstream:
+    - filterscripts/tdstudio/*.inc whose first line names an upstream file
+      (adapted for the port)
+    - models/tdstudio.txd: upstream's assets/textdrawStudio.txd without the
+      three images the port does not use
+    - core_dialog.inc and core_click.inc follow the API of the author's
+      easyDialog and textdraw-simple-click includes (reimplemented)
+
+The upstream repository has no license file yet.

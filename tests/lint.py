@@ -51,7 +51,7 @@ def main():
             included.append(match[1][len("source/"):-len("/main")])
 
     modules = sorted(path.parent.relative_to(SOURCE).as_posix()
-                     for area in ("server", "player")
+                     for area in ("server", "playground", "player")
                      for path in (SOURCE / area).glob("*/main.inc"))
     for module in modules:
         folder = SOURCE / module
@@ -83,6 +83,22 @@ def main():
             for number, line in enumerate(text.splitlines(), 1):
                 if re.match(r"\s*#pragma\s+(warning|disable)", line):
                     error(path, f"line {number}: don't silence compiler warnings, fix them")
+
+    # The map editor (filterscripts/creator.pwn) keeps its maps in a world of
+    # their own. Nothing else may put players, vehicles or NPCs in that world.
+    creator = ROOT / "filterscripts/creator.pwn"
+    if creator.is_file():
+        match = re.search(r"^#define\s+CREATOR_VIRTUAL_WORLD\s+(\d+)", creator.read_text(), re.M)
+        if not match or int(match[1]) == 0:
+            error(creator, "must #define CREATOR_VIRTUAL_WORLD as a non-zero world")
+        else:
+            world = re.compile(r"(VirtualWorld|worldid|_VW\b|\bvw\b).*\b%s\b|\b%s\b.*(VirtualWorld|worldid|_VW\b|\bvw\b)" % (match[1], match[1]), re.I)
+            for path in sorted([*SOURCE.rglob("*.inc"), *SOURCE.rglob("*.pwn"), *(ROOT / "filterscripts").glob("*.pwn"), *(ROOT / "tests").glob("*.pwn")]):
+                if path == creator or "dependencies" in path.parts:
+                    continue
+                for number, line in enumerate(path.read_text(errors="replace").splitlines(), 1):
+                    if world.search(line):
+                        error(path, f"line {number}: virtual world {match[1]} belongs to the map editor (CREATOR_VIRTUAL_WORLD in filterscripts/creator.pwn)")
 
     files = tracked_files()
     if files is not None:

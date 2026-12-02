@@ -532,3 +532,35 @@ CMD:setweaponstate(playerid, params[])
     SendSuccessMessage(playerid, "NPC %d weapon state set to: %s (%d)", npcid, state_name, weaponstate);
     return 1;
 }
+
+CMD:facepos(playerid, params[])
+{
+    new const npcid = Npc_RequireTracked(playerid);
+    if (npcid == INVALID_NPC_ID) return 1;
+
+    new Float:x, Float:y, Float:z;
+    if (sscanf(params, "fff", x, y, z))
+        return SendUsageMessage(playerid, "/facepos [x] [y] [z]");
+
+    if (!NPC_SetAngleToPos(npcid, x, y, z))
+        return SendErrorMessage(playerid, "NPC %d can't turn.", npcid);
+
+    new Float:angle;
+    NPC_GetFacingAngle(npcid, angle);
+    SendSuccessMessage(playerid, "NPC %d now faces %.2f, %.2f, %.2f (angle %.1f)", npcid, x, y, z, angle);
+    return 1;
+}
+
+CMD:faceme(playerid, params[])
+{
+    new const npcid = Npc_RequireTracked(playerid);
+    if (npcid == INVALID_NPC_ID) return 1;
+
+    if (!NPC_SetAngleToPlayer(npcid, playerid))
+        return SendErrorMessage(playerid, "NPC %d can't turn to you.", npcid);
+
+    new Float:angle;
+    NPC_GetFacingAngle(npcid, angle);
+    SendSuccessMessage(playerid, "NPC %d now faces you (angle %.1f)", npcid, angle);
+    return 1;
+}

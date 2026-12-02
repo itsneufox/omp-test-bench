@@ -152,3 +152,13 @@ CMD:npcstopmelee(playerid, params[])
     SendSuccessMessage(playerid, "NPC %d stop melee attack: %s", npcid, success ? "Success" : "Failed");
     return 1;
 }
+
+CMD:clearanim(playerid, params[])
+{
+    new const npcid = Npc_RequireTracked(playerid);
+    if (npcid == INVALID_NPC_ID) return 1;
+
+    NPC_ClearAnimations(npcid);
+    SendSuccessMessage(playerid, "NPC %d animations cleared.", npcid);
+    return 1;
+}

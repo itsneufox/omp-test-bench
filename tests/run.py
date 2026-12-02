@@ -104,6 +104,11 @@ def main():
         config["announce"] = False
         config["logging"]["enable"] = False
         query_port = None
+        if not args.smoke:
+            # Every module's tests run in the same tick and NPC_Destroy only frees
+            # a slot on the next one, so the test run needs more bot slots than
+            # production. The smoke test keeps the real config.
+            config["max_bots"] = max(config.get("max_bots", 0), 40)
         if args.smoke:
             config["password"] = "smoke-password"
             query_port = free_udp_port()
@@ -133,18 +138,20 @@ def main():
                         "-o" + str(work / "gamemodes/fuzz.amx"),
                         "-;+", "-(+", "-d3", "-Z+", "-E",
                         "TEST_SEED=" + str(args.seed), "TEST_ITERATIONS=" + str(args.iterations)],
-            cwd=ROOT, env=compiler_env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            cwd=ROOT, env=compiler_env, text=True, errors="replace", stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         print(compile_result.stdout, end="")
         if compile_result.returncode:
             return compile_result.returncode
         # Every filterscript must compile cleanly too, whether or not it's loaded.
+        # Filterscripts share the gamemode's third-party includes (streamer, foreach).
         for script in sorted((ROOT / "filterscripts").glob("*.pwn")):
             result = subprocess.run(
                 emulator + [str(ROOT / "qawno/pawncc"), str(script),
+                            "-i" + str(ROOT / "gamemodes/source/dependencies"),
                             "-i" + str(ROOT / "qawno/include"),
                             "-o" + str(work / "filterscripts" / (script.stem + ".amx")),
                             "-;+", "-(+", "-d3", "-Z+", "-E"],
-                cwd=ROOT, env=compiler_env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                cwd=ROOT, env=compiler_env, text=True, errors="replace", stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             if result.returncode:
                 print(result.stdout, end="")
                 print(f"FAIL: {script.relative_to(ROOT).as_posix()} does not compile")
@@ -152,7 +159,7 @@ def main():
             print(f"[BUILD] {script.relative_to(ROOT).as_posix()}: OK")
         process = subprocess.Popen(emulator + [str(ROOT / "omp-server")], cwd=work,
                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                   stderr=subprocess.STDOUT, text=True)
+                                   stderr=subprocess.STDOUT, text=True, errors="replace")
         prefix = ""
         loaded = server_name() + " loaded"
         try:
@@ -203,8 +210,16 @@ def main():
                 "shell game tables created": re.search(r"\[SHELLGAME\] (\d+) of \1 tables created", output) is not None,
                 "train NPCs joined (filterscripts/npc_trains)": output.count("[npc:join] TrainDriver") >= 5
                     if "filterscripts/npc_trains" in side_scripts else True,
+                "map editor loaded (filterscripts/creator)": "Ultimate Creator v" in output
+                    and "[creator] editor virtual world:" in output
+                    if "filterscripts/creator" in side_scripts else True,
+                # Its start-up self-test runs a simulated editor; see filterscripts/tdstudio.md
+                "textdraw studio self-test passed (filterscripts/tdstudio)": re.search(r"\[TDSTUDIO\] Textdraw Studio .* self-test passed", output) is not None
+                    if "filterscripts/tdstudio" in side_scripts else True,
                 "query answers with build rules (server/build)": bool(rules)
                     and rules.get("build") == "dev" and "commit" in rules and "built" in rules,
+                "textdraw limits from config.json applied": "Using custom textdraw limits: global {0}, player {1}.".format(
+                    config["textdraw"]["global_limit"], config["textdraw"]["player_limit"]) in output if "textdraw" in config else True,
                 "no runtime errors": not re.search(r"Run time error|AMX error|Failed to load|\[Error\]", output),
             }
             for description, passed in checks.items():

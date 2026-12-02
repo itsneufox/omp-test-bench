@@ -113,7 +113,9 @@
             "basescript"
         ],
         "side_scripts": [
-            "filterscripts/npc_trains"
+            "filterscripts/npc_trains",
+            "filterscripts/creator",
+            "filterscripts/tdstudio"
         ]
     },
     "rcon": {
@@ -123,5 +125,9 @@
     },
     "sleep": 5.0,
     "use_dyn_ticks": true,
-    "website": "open.mp"
+    "website": "open.mp",
+    "textdraw": {
+        "global_limit": 0,
+        "player_limit": 2304
+    }
 }
