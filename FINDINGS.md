@@ -34,7 +34,7 @@ Calling any of these stops the script from loading ("Function not registered"):
 
 ## Docs that don't match the server
 
-Fixed in the docs on branch `docs/omp-1.6.7-mismatches` (itsneufox/web). About 150 smaller mismatches (wrong failure values, getters returning 0 for invalid IDs where 0 is a valid ID, "always returns true" natives that return false, undocumented limits). Each module's README lists its own:
+Fixed in the docs on branch `fix-return-values` (itsneufox/web). About 150 smaller mismatches (wrong failure values, getters returning 0 for invalid IDs where 0 is a valid ID, "always returns true" natives that return false, undocumented limits). Each module's README lists its own:
 
 [players](gamemodes/source/playground/players/README.md) ·
 [vehicles](gamemodes/source/playground/vehicles/README.md) ·

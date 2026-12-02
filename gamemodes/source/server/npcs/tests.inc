@@ -256,6 +256,25 @@ static stock Npc_TestBadNpc(const npcid)
     return 1;
 }
 
+// The point an NPC walks to before opening a car door (NPC_EnterVehicle -> NPC_GetPosMovingTo).
+static stock Npc_Test_DoorTarget(const npcid)
+{
+    new const Float:cx = NPC_TEST_X + 20.0, Float:cy = NPC_TEST_Y, Float:cz = NPC_TEST_Z;
+    new const infernus = CreateVehicle(411, cx, cy, cz, 350.0, -1, -1, -1);
+    new Float:x, Float:y, Float:z;
+    NPC_SetPos(npcid, cx, cy - 6.0, cz);
+    Test_Check(NPC_EnterVehicle(npcid, infernus, 0), "npcs: NPC_EnterVehicle is true");
+    Test_Check(!!NPC_GetPosMovingTo(npcid, x, y, z), "npcs: NPC_GetPosMovingTo is true while walking to the door");
+    // Car at heading 350, driver door. open.mp 1.6.7 turns the door offset by only 90% of the
+    // heading (pi/200 instead of pi/180) and uses one fixed offset for every model, so the
+    // target is (-1.655, +0.877, -0.210) from the car. With the per-model door fix it becomes
+    // about (-1.870, -0.132, +0.485): update these numbers when that ships.
+    Test_Check(Npc_TestNear(x - cx, -1.655, 0.02) && Npc_TestNear(y - cy, 0.877, 0.02) && Npc_TestNear(z - cz, -0.210, 0.02), "npcs: NPC_EnterVehicle walks to the 1.6.7 door point");
+    NPC_StopMove(npcid);
+    DestroyVehicle(infernus);
+    return 1;
+}
+
 // Core: create, spawn, respawn, kill, list.
 static stock Npc_TestCore(const npcid, const other)
 {
@@ -596,6 +615,7 @@ static stock Npc_TestVehicles(const npcid, const other, const vehicle_player)
     Test_Check(NPC_ExitVehicle(npcid), "npcs: NPC_ExitVehicle is true in a car");
     Test_Check(NPC_RemoveFromVehicle(npcid), "npcs: NPC_RemoveFromVehicle is true");
     Test_Check(NPC_GetVehicle(npcid) == INVALID_VEHICLE_ID && NPC_GetVehicleSeat(npcid) == -1, "npcs: NPC_RemoveFromVehicle takes it out");
+    Npc_Test_DoorTarget(npcid);
 
     // Police car: siren.
     NPC_PutInVehicle(npcid, police, 0);
