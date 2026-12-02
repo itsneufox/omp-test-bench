@@ -113,7 +113,8 @@
             "basescript"
         ],
         "side_scripts": [
-            "filterscripts/npc_trains"
+            "filterscripts/npc_trains",
+            "filterscripts/tdstudio"
         ]
     },
     "rcon": {

@@ -203,6 +203,9 @@ def main():
                 "shell game tables created": re.search(r"\[SHELLGAME\] (\d+) of \1 tables created", output) is not None,
                 "train NPCs joined (filterscripts/npc_trains)": output.count("[npc:join] TrainDriver") >= 5
                     if "filterscripts/npc_trains" in side_scripts else True,
+                # Its start-up self-test runs a simulated editor; see filterscripts/tdstudio.md
+                "textdraw studio self-test passed (filterscripts/tdstudio)": re.search(r"\[TDSTUDIO\] Textdraw Studio .* self-test passed", output) is not None
+                    if "filterscripts/tdstudio" in side_scripts else True,
                 "query answers with build rules (server/build)": bool(rules)
                     and rules.get("build") == "dev" and "commit" in rules and "built" in rules,
                 "no runtime errors": not re.search(r"Run time error|AMX error|Failed to load|\[Error\]", output),
