@@ -59,7 +59,7 @@ stock Player_SetAdminLevel(const playerid, const level)
 
 // True if the player's admin level is at least `level`.
 // RCON admins (/rcon login) always pass, so you can't lock yourself out.
-stock bool:Player_IsAdmin(const playerid, const level = ADMIN_LEVEL_MODERATOR)
+stock bool:Player_IsAdmin(const playerid, const level = ADMIN_LEVEL_ADMIN)
 {
     return IsPlayerAdmin(playerid) || PlayerData[playerid][PLAYER_ADMIN] >= level;
 }

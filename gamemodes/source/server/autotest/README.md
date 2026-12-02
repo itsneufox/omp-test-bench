@@ -2,7 +2,7 @@
 
 A self-test of NPCs, vehicles, objects and actors, using the real open.mp natives. It makes an NPC, a car, a box and an actor, then runs seven stages half a second apart: putting the NPC in the car as driver and as passenger, moving and rotating the car, taking the NPC out, and making it shoot the car, the box and the actor. It checks 17 things and cleans up after itself.
 
-Admins run it with `/runautotest`; the result is shown to them and every check is printed to the server log (`[AUTO-TEST] ... PASS/FAIL`). CI runs it on every pull request (`tests.inc`) and fails if any check fails.
+Anyone can run it with `/runautotest`; the result is shown to them and every check is printed to the server log (`[AUTO-TEST] ... PASS/FAIL`). CI runs it on every pull request (`tests.inc`) and fails if any check fails.
 
 ## File Layout
 

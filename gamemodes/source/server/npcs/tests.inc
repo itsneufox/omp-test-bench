@@ -64,9 +64,9 @@ static const Npc_TestLevels[] = {
         ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE,
         ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE,
         ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE,
-        ADMIN_LEVEL_MODERATOR, ADMIN_LEVEL_MODERATOR, ADMIN_LEVEL_MODERATOR, ADMIN_LEVEL_NONE,
-        ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_MODERATOR, ADMIN_LEVEL_MODERATOR,
-        ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_MODERATOR,
+        ADMIN_LEVEL_ADMIN, ADMIN_LEVEL_ADMIN, ADMIN_LEVEL_ADMIN, ADMIN_LEVEL_NONE,
+        ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_ADMIN, ADMIN_LEVEL_ADMIN,
+        ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_ADMIN,
         ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE,
         ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE,
         ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE, ADMIN_LEVEL_NONE,
@@ -103,6 +103,19 @@ public Npc_Test_Run()
     {
         Test_CheckCommand(Npc_TestCommands[i], Npc_TestLevels[i]);
     }
+
+    // /togglepanel hides the debug panel (and its timer) and brings it back.
+    Test_CheckCommand("togglepanel", ADMIN_LEVEL_NONE);
+    Npc_CreatePanel(player);
+    Test_Check(Npc_IsPanelTimerRunning(player) && !Npc_IsPanelHidden(player), "npcs: panel starts shown");
+    Test_Command("togglepanel", "", player);
+    Test_Check(!Npc_IsPanelTimerRunning(player) && Npc_IsPanelHidden(player), "npcs: /togglepanel hides the panel");
+    pawn_call_public("OnPlayerLogin", "dd", player, false);
+    Test_Check(!Npc_IsPanelTimerRunning(player), "npcs: a hidden panel stays hidden");
+    Test_Command("togglepanel", "", player);
+    Test_Check(Npc_IsPanelTimerRunning(player) && !Npc_IsPanelHidden(player), "npcs: /togglepanel shows it again");
+    Test_Check(PC_CommandExists("npcpanel") != 0, "npcs: /npcpanel is an alias of /togglepanel");
+    Test_Check(!Npc_TogglePanel(-1) && !Npc_TogglePanel(MAX_PLAYERS) && !Npc_IsPanelHidden(MAX_PLAYERS), "npcs: bad player ID can't toggle the panel");
 
     // Bad IDs never index out of bounds.
     static const bad_ids[] = { -1, cellmin, cellmax, MAX_NPCS, INVALID_PLAYER_ID, INVALID_NPC_ID };
@@ -226,7 +239,7 @@ public Npc_Test_Run()
     valstr(id_text, foreign);
     Test_Command("claimnpc", id_text, player);
     Test_Check(Npc_GetTracked(player) == second, "npcs: players can't claim NPCs from other scripts");
-    Player_SetAdminLevel(player, ADMIN_LEVEL_MODERATOR);
+    Player_SetAdminLevel(player, ADMIN_LEVEL_ADMIN);
     Test_Command("claimnpc", id_text, player);
     Test_Check(Npc_GetTracked(player) == foreign && Npc_GetOwner(foreign) == player, "npcs: moderators can claim them");
     pawn_call_public("OnPlaygroundCleanup", "d", player);

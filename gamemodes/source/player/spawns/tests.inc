@@ -106,6 +106,14 @@ hook OnTestBench()
         Test_Check(is_spawn_point && Player_GetSavedInterior(0) == 0, "spawns: death respawns at a random spawn point outside");
     }
 
+    // Every spawn point is on Grove Street, inside the ring of shell game tables.
+    for (new point; point < Spawn_GetPointCount(); point++)
+    {
+        new Float:px, Float:py, Float:pz, Float:pa;
+        Spawn_GetPoint(point, px, py, pz, pa);
+        Test_Check(VectorSize(px - SHELL_CENTER_X, py - SHELL_CENTER_Y, 0.0) < 5.0, "spawns: spawn points are at Grove Street");
+    }
+
     Test_ResetPlayer(0);
     Player_SetSkin(0, original_skin);
     return 0;

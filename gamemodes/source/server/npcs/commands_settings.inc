@@ -8,6 +8,20 @@
              Most commands act on your tracked NPC (see api.inc).
 */
 
+CMD:togglepanel(playerid, params[])
+{
+    if (Npc_TogglePanel(playerid))
+    {
+        SendSuccessMessage(playerid, "NPC debug panel shown.");
+    }
+    else
+    {
+        SendInfoMessage(playerid, "NPC debug panel hidden. /togglepanel shows it again.");
+    }
+    return 1;
+}
+alias:togglepanel("npcpanel")
+
 CMD:toggleinfiniteammo(playerid, params[])
 {
     new const npcid = Npc_RequireTracked(playerid);

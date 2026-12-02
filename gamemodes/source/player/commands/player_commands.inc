@@ -36,7 +36,10 @@ CMD:help(playerid, params[])
         /worldhelp  - test vehicles, objects and actors, /cleanup\n\
         /table [0-7] (or /table0 ... /table7), /shell  - play the shell game (bets your money)\n\
         /left /centre /right  - pick a shell, /shellstop  - stop\n\
-        /shellstatus  - your game, /togglelog  - show or hide the shell log",
+        /shellstatus  - your game, /togglelog  - show or hide the shell log\n\n" EMBED_YELLOW "Testing tools\n" EMBED_WHITE "\
+        /goto [player]  /gethere [player]  /heal [player]\n\
+        /givemoney [player] [amount]  /setmoney [player] [amount]\n\
+        /settime [hour]  /runautotest",
         "Close"
     );
 
@@ -193,5 +196,124 @@ CMD:dv(playerid, params[])
 
     Vehicle_DestroyAllForPlayer(playerid);
     SendSuccessMessage(playerid, "Your vehicles were removed.");
+    return 1;
+}
+
+// ==============================================================================================================================================================
+// Testing tools (open to everyone: this is a test server)
+// ==============================================================================================================================================================
+CMD:goto(playerid, params[])
+{
+    new targetid;
+    if (sscanf(params, "u", targetid))
+    {
+        return SendUsageMessage(playerid, "/goto [player]");
+    }
+
+    if (!Player_IsLoggedIn(targetid) || targetid == playerid)
+    {
+        return SendErrorMessage(playerid, "Invalid player.");
+    }
+
+    new Float:x, Float:y, Float:z;
+    GetPlayerPos(targetid, x, y, z);
+    SetPlayerInterior(playerid, GetPlayerInterior(targetid));
+    SetPlayerVirtualWorld(playerid, GetPlayerVirtualWorld(targetid));
+    SetPlayerPos(playerid, x + 1.0, y, z);
+
+    SendInfoMessage(playerid, "You teleported to %s.", ReturnPlayerName(targetid));
+    return 1;
+}
+
+CMD:gethere(playerid, params[])
+{
+    new targetid;
+    if (sscanf(params, "u", targetid))
+    {
+        return SendUsageMessage(playerid, "/gethere [player]");
+    }
+
+    if (!Player_IsLoggedIn(targetid) || targetid == playerid)
+    {
+        return SendErrorMessage(playerid, "Invalid player.");
+    }
+
+    new Float:x, Float:y, Float:z;
+    GetPlayerPos(playerid, x, y, z);
+    SetPlayerInterior(targetid, GetPlayerInterior(playerid));
+    SetPlayerVirtualWorld(targetid, GetPlayerVirtualWorld(playerid));
+    SetPlayerPos(targetid, x + 1.0, y, z);
+
+    SendInfoMessage(playerid, "You brought %s to you.", ReturnPlayerName(targetid));
+    SendInfoMessage(targetid, "%s teleported you.", ReturnPlayerName(playerid));
+    return 1;
+}
+
+CMD:heal(playerid, params[])
+{
+    new targetid;
+    if (sscanf(params, "u", targetid))
+    {
+        return SendUsageMessage(playerid, "/heal [player]");
+    }
+
+    if (!Player_IsLoggedIn(targetid))
+    {
+        return SendErrorMessage(playerid, "Invalid player.");
+    }
+
+    SetPlayerHealth(targetid, 100.0);
+    SendInfoMessage(playerid, "You healed %s.", ReturnPlayerName(targetid));
+    return 1;
+}
+
+CMD:givemoney(playerid, params[])
+{
+    new targetid, amount;
+    if (sscanf(params, "ui", targetid, amount))
+    {
+        return SendUsageMessage(playerid, "/givemoney [player] [amount]");
+    }
+
+    if (!Player_IsLoggedIn(targetid))
+    {
+        return SendErrorMessage(playerid, "Invalid player.");
+    }
+
+    if (!Player_GiveMoney(targetid, amount))
+    {
+        return SendErrorMessage(playerid, "That amount would exceed the money limit.");
+    }
+    SendInfoMessage(playerid, "You gave $%d to %s. They now have $%d.", amount, ReturnPlayerName(targetid), Player_GetMoney(targetid));
+    return 1;
+}
+
+CMD:setmoney(playerid, params[])
+{
+    new targetid, amount;
+    if (sscanf(params, "ui", targetid, amount))
+    {
+        return SendUsageMessage(playerid, "/setmoney [player] [amount]");
+    }
+
+    if (!Player_IsLoggedIn(targetid))
+    {
+        return SendErrorMessage(playerid, "Invalid player.");
+    }
+
+    Player_SetMoney(targetid, amount);
+    SendInfoMessage(playerid, "You set %s's money to $%d.", ReturnPlayerName(targetid), amount);
+    return 1;
+}
+
+CMD:settime(playerid, params[])
+{
+    new hour;
+    if (sscanf(params, "i", hour) || !Clock_SetTime(hour))
+    {
+        return SendUsageMessage(playerid, "/settime [hour 0-23]");
+    }
+
+    SendClientMessageToAll(COLOUR_YELLOW, "%s set the time to %02d:00.", ReturnPlayerName(playerid), hour);
     return 1;
 }

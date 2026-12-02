@@ -42,7 +42,7 @@ stock Test_Boundaries()
         "setadmin", "lockserver", "unlockserver",
         "cmds", "commands"
     };
-    static const levels[] = {0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,2,2,2,2,3,3,3,0,0};
+    static const levels[] = {0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,1,1,0,0,0,1,1,1,0,0};
     for (new i; i < sizeof(commands); i++)
     {
         Test_CheckCommand(commands[i], levels[i]);
@@ -79,7 +79,7 @@ stock Test_CommandInputs()
     };
     static const alphabet[] = "0123456789-+ abcdef~%{}[]\\'";
     new params[256], command[32], callback[48];
-    Player_SetAdminLevel(0, 3);
+    Player_SetAdminLevel(0, ADMIN_LEVEL_ADMIN);
     for (new i; i < 1000; i++)
     {
         new index = (Test_Next() & cellmax) % sizeof(commands);

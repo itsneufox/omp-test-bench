@@ -218,7 +218,7 @@ CMD:pauseplayback(playerid, params[])
     return 1;
 }
 
-flags:npcloadrecord(ADMIN_LEVEL_MODERATOR)
+flags:npcloadrecord(ADMIN_LEVEL_ADMIN)
 CMD:npcloadrecord(playerid, params[])
 {
     new name[NPC_RECORD_NAME_LENGTH];
@@ -240,7 +240,7 @@ CMD:npcloadrecord(playerid, params[])
     return 1;
 }
 
-flags:npcunloadrecord(ADMIN_LEVEL_MODERATOR)
+flags:npcunloadrecord(ADMIN_LEVEL_ADMIN)
 CMD:npcunloadrecord(playerid, params[])
 {
     new recordid;
@@ -256,7 +256,7 @@ CMD:npcunloadrecord(playerid, params[])
     return 1;
 }
 
-flags:npcunloadallrecords(ADMIN_LEVEL_MODERATOR)
+flags:npcunloadallrecords(ADMIN_LEVEL_ADMIN)
 CMD:npcunloadallrecords(playerid, params[])
 {
     new bool:success = NPC_UnloadAllRecords();
@@ -304,7 +304,7 @@ CMD:npcstopmove(playerid, params[])
     return 1;
 }
 
-flags:npcopennode(ADMIN_LEVEL_MODERATOR)
+flags:npcopennode(ADMIN_LEVEL_ADMIN)
 CMD:npcopennode(playerid, params[])
 {
     new nodeid;
@@ -320,7 +320,7 @@ CMD:npcopennode(playerid, params[])
     return 1;
 }
 
-flags:npcclosenode(ADMIN_LEVEL_MODERATOR)
+flags:npcclosenode(ADMIN_LEVEL_ADMIN)
 CMD:npcclosenode(playerid, params[])
 {
     new nodeid;
@@ -369,7 +369,7 @@ CMD:npcstopnode(playerid, params[])
     return 1;
 }
 
-flags:npcsetnodepoint(ADMIN_LEVEL_MODERATOR)
+flags:npcsetnodepoint(ADMIN_LEVEL_ADMIN)
 CMD:npcsetnodepoint(playerid, params[])
 {
     new nodeid, pointid;

@@ -8,7 +8,7 @@
              Before: the player must be logged in, and must have the admin
              level a command asks for. A command asks for a level with flags:
 
-                 flags:kick(ADMIN_LEVEL_MODERATOR)
+                 flags:kick(ADMIN_LEVEL_ADMIN)
                  CMD:kick(playerid, params[]) { ... }
 
              (No semicolon after the flags: line, or it won't compile.)
