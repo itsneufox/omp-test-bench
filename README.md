@@ -33,6 +33,8 @@ gamemodes/
     ├── server/             server-wide modules
     └── player/             per-player modules
 filterscripts/npc_trains.pwn  5 NPC-driven trains (side script)
+filterscripts/tdstudio.pwn    Textdraw Studio, in-game textdraw editor (side script, tdstudio.md)
+models/                     custom models served by artwork (Textdraw Studio icons)
 npcmodes/recordings/        NPC recordings (trains, /startplayback)
 components/
 ├── LINUX/default/          open.mp components (.so)
@@ -75,6 +77,7 @@ Two levels: everyone (0) and admin (1). It's a test server, so only moderation a
 | 0 | `/help` `/stats` `/pm` `/time` `/kill` `/skin` `/pos` `/changepassword` `/v` `/myvehicles` `/dv` |
 | 0 (testing) | `/goto` `/gethere` `/heal` `/givemoney` `/setmoney` `/settime` `/runautotest` |
 | 0 (playground) | `/npchelp` (~150 NPC commands), `/worldhelp`, `/spawnvehicles`, `/createobject`, `/createactor`, `/playgroundstatus`, `/cleanup` |
+| 0 (textdraw studio) | `/tdstudio` (enter/leave), `/tdmouse` — [filterscripts/tdstudio.md](filterscripts/tdstudio.md) |
 | 0 (shell game) | `/table [0-7]`, `/table0`–`/table7`, `/shell`, `/left`, `/centre` `/center`, `/right`, `/shellstop`, `/shellstatus`, `/togglelog` |
 | 1 | `/acmds` `/kick` `/ban` `/announce` `/setadmin` `/lockserver` `/unlockserver` `/npcloadrecord` `/npcunloadrecord` `/npcunloadallrecords` `/npcopennode` `/npcclosenode` `/npcsetnodepoint`, `/claimnpc` on any NPC |
 
@@ -127,6 +130,7 @@ journalctl -u testbench -f              # server console
 | [Pawn.CMD](https://github.com/katursis/Pawn.CMD) | 3.4.0-omp |
 | [Streamer](https://github.com/samp-incognito/samp-streamer-plugin) | 2.9.6 |
 | [neufox's shell game](https://github.com/itsneufox/neufox-s-shell-game) | |
+| [Textdraw Studio](https://github.com/devbluen/textdraw-studio) (devbluen) | 1.9.1, ported as `filterscripts/tdstudio`, permission pending |
 | pp_hooks, tdialogs, y_unique | |
 
 Local patches: `pp_hooks` (crashdetect startup warning), `tdialogs` (`%` in dialog input).
