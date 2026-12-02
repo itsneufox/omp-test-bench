@@ -10,7 +10,6 @@ What the playground tests found by calling every native and comparing it with it
 | `SetVehicleSpawnInfo(vehicleid, 9999, ...)` (invalid model), then `DestroyVehicle(vehicleid)` | SIGSEGV in `Vehicles.so` | `playground/vehicles` |
 | `argcount`, `argindex`, `argstr`, `argvalue` (args.inc) | SIGSEGV in `Pawn.so` | `playground/core` |
 | `GetConsoleVarAsString` with a SA-MP name of a non-string variable (`maxplayers`, `lanmode`) | crash (docs: fixed in open.mp) | `playground/core` |
-| `SetMenuColumnHeader(menu, -1, ...)` | returns true; likely an out-of-bounds write | `playground/menus` |
 
 ## Declared in the includes but not registered by the server
 
@@ -30,11 +29,12 @@ Calling any of these stops the script from loading ("Function not registered"):
 - `uuencode` returns 0 and writes nothing.
 - `cvttimestamp` (include stock) skips 29 February and reads past its month table on 31 December of leap years.
 - `NPC_OpenNode` with a missing node file makes a blocking HTTP download from assets.open.mp (10 s connect / 30 s read).
+- `SetMenuColumnHeader` / `AddMenuItem`: the column check is `column > columnCount` instead of `>=`, so column 2 gets past it (then fails, nothing set). Column -1 wraps to 255 and returns true without setting anything.
 - `MoveObject` with speed 0 returns `cellmin`; negative speed returns a negative time; both leave the object "moving".
 
 ## Docs that don't match the server
 
-About 150 smaller mismatches (wrong failure values, getters returning 0 for invalid IDs where 0 is a valid ID, "always returns true" natives that return false, undocumented limits). Each module's README lists its own:
+Fixed in the docs on branch `docs/omp-1.6.7-mismatches` (itsneufox/web). About 150 smaller mismatches (wrong failure values, getters returning 0 for invalid IDs where 0 is a valid ID, "always returns true" natives that return false, undocumented limits). Each module's README lists its own:
 
 [players](gamemodes/source/playground/players/README.md) ·
 [vehicles](gamemodes/source/playground/vehicles/README.md) ·
