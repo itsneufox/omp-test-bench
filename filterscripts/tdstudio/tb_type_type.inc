@@ -1,0 +1,15 @@
+// Textdraw Studio port. Upstream file: devbluen/textdraw-studio gamemodes/src/general/taskbar/components/types/type.inc
+
+enum E_TYPEITEM {
+    E_TYPEITEM_TEXT = 0,
+    E_TYPEITEM_SPRITE = 1,
+    E_TYPEITEM_MODEL = 2,
+    E_TYPEITEM_CIRCLE = 3,
+    E_TYPEITEM_HEXAGON = 4,
+    E_TYPEITEM_DIAMOND = 5,
+    E_TYPEITEM_SQUARE = 6,
+    E_TYPEITEM_TRIANGLE = 7,
+    E_TYPEITEM_PARENS = 8,
+    E_TYPEITEM_ARC = 9,
+    E_TYPEITEM_ROUNDED = 10
+};
