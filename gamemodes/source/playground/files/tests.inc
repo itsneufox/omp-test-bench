@@ -75,7 +75,8 @@ static stock Files_TestReadWrite()
     Test_Check(fopen("pg_no_folder/x.txt", io_write) == File:0, "files: fopen can't create a file in a missing folder");
     // Not in the docs: an empty name opens the scriptfiles folder itself.
     handle = fopen("", io_read);
-    Test_Check(handle != File:0 && flength(handle) == -1, "files: fopen(\"\") opens the folder (flength -1)");
+    // Its flength depends on the filesystem (-1 on btrfs, the folder size on ext4).
+    Test_Check(handle != File:0, "files: fopen(\"\") opens the folder");
     fclose(handle);
 
     // Binary
