@@ -50,3 +50,11 @@ public OnPlayerCommandPerformed(playerid, cmd[], params[], result, flags)
     }
     return 1;
 }
+
+// Filterscripts can't call Player_IsLoggedIn directly; they ask with
+// CallRemoteFunction("Gate_IsPlayerLoggedIn", "i", playerid) (filterscripts/tdstudio.pwn).
+forward Gate_IsPlayerLoggedIn(playerid);
+public Gate_IsPlayerLoggedIn(playerid)
+{
+    return Player_IsLoggedIn(playerid) ? 1 : 0;
+}

@@ -53,5 +53,6 @@ printf '%s\n%s\n' "$version" "$commit" > "$stage/VERSION.txt"
 test -s "$stage/gamemodes/basescript.amx"
 test -s "$stage/filterscripts/npc_trains.amx"
 test -s "$stage/filterscripts/creator.amx"
+test -s "$stage/filterscripts/tdstudio.amx"
 (cd dist && zip -qr -9 "$name.zip" "$name")
 echo "Built dist/$name.zip ($(du -h "dist/$name.zip" | cut -f1))"

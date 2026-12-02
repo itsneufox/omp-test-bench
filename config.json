@@ -114,7 +114,8 @@
         ],
         "side_scripts": [
             "filterscripts/npc_trains",
-            "filterscripts/creator"
+            "filterscripts/creator",
+            "filterscripts/tdstudio"
         ]
     },
     "rcon": {

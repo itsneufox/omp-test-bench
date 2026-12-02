@@ -213,6 +213,9 @@ def main():
                 "map editor loaded (filterscripts/creator)": "Ultimate Creator v" in output
                     and "[creator] editor virtual world:" in output
                     if "filterscripts/creator" in side_scripts else True,
+                # Its start-up self-test runs a simulated editor; see filterscripts/tdstudio.md
+                "textdraw studio self-test passed (filterscripts/tdstudio)": re.search(r"\[TDSTUDIO\] Textdraw Studio .* self-test passed", output) is not None
+                    if "filterscripts/tdstudio" in side_scripts else True,
                 "query answers with build rules (server/build)": bool(rules)
                     and rules.get("build") == "dev" and "commit" in rules and "built" in rules,
                 "textdraw limits from config.json applied": "Using custom textdraw limits: global {0}, player {1}.".format(
